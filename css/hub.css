@@ -8,11 +8,13 @@
 #sections .ring{height:min(58svh,640px)}#sections .arrow{top:calc(min(58svh,640px)/2)}
 @media (max-width:700px){#sections .ring{height:min(50svh,440px)}#sections .arrow{top:calc(min(50svh,440px)/2)}}
 .lib-page{min-height:calc(100svh - 68px)}
-.panel{position:relative;width:min(1180px,100%);padding:0 24px;margin-top:-72px;display:grid;grid-template-columns:1fr auto;gap:24px 48px;align-items:end}
-@media (max-width:700px){.panel{grid-template-columns:1fr;margin-top:-24px}}
-.carousel .rail{display:block;padding:0;overflow:visible}
-.carousel .card,.carousel .card:hover{display:none;transform:none;background:none;border:0}
-.carousel .card.on{display:flex;animation:cardin .35s ease}
+.panel{position:relative;z-index:3;width:min(1180px,100%);padding:0 24px;margin-top:-72px;display:grid;grid-template-columns:1fr auto;gap:24px 48px;align-items:start}
+/* ENTER button: always above the 3D canvas (z-index) and fixed in place, whatever the length of the description (align-items:start) */
+.panel .btn{align-self:start;margin-top:.6em;white-space:nowrap}
+@media (max-width:700px){.panel{grid-template-columns:1fr;margin-top:-24px}.panel .btn{justify-self:start;margin-top:0}}
+.carousel .rail{display:grid;padding:0;overflow:visible}   /* all cards share one cell, so the box is always as tall as the longest card: nothing below it ever moves */
+.carousel .card,.carousel .card:hover{display:flex;grid-area:1/1;visibility:hidden;transform:none;background:none;border:0}
+.carousel .card.on{visibility:visible;animation:cardin .35s ease}
 .carousel .art{display:none}
 .carousel .card h3{font-size:clamp(34px,5vw,56px);margin:0 0 12px;letter-spacing:-.03em;line-height:1}
 .carousel .card p{margin:0;max-width:34em;font-size:17px}
