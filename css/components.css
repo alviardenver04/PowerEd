@@ -1,0 +1,38 @@
+/* Older shared pieces (buttons-in-hero drawing, cards, rail). Hub cards use these. */
+/* Hero */
+.hero{display:grid;grid-template-columns:5fr 7fr;gap:40px;align-items:center;padding:72px 0 88px}
+h1{font-size:clamp(36px,5vw,60px);line-height:1.05;letter-spacing:-.025em;margin:0 0 20px;font-weight:700}
+.lead{color:var(--muted);font-size:19px;max-width:30em;margin:0 0 32px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.drawing{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:12px;position:relative}
+.drawing svg{width:100%;height:auto;display:block}
+.bp{fill:none;stroke:var(--accent);stroke-width:1.4}
+.bp2{fill:none;stroke:var(--muted);stroke-width:.8}
+.dim{stroke:var(--muted);stroke-width:.7;fill:none}
+.t{font:11px var(--font-mono);fill:var(--muted)}
+.flow{stroke-dasharray:6 6;animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding:48px 0 64px}}
+.stage{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:6px;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 65%),var(--surface);overflow:hidden;cursor:grab;touch-action:pan-y}
+.stage:active{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:var(--muted);pointer-events:none}
+#tip{position:absolute;pointer-events:none;padding:6px 10px;border:1px solid var(--accent);background:var(--bg);font-size:13px;border-radius:3px;opacity:0;transform:translate(14px,-130%);transition:opacity .15s;white-space:nowrap}
+.empty{border:1px dashed var(--line);border-radius:6px;padding:36px 28px;background:var(--surface);display:flex;gap:20px;align-items:flex-start}
+.empty i{color:var(--accent);flex:none}
+.empty h3{margin:0 0 6px;font-size:19px}.empty p{margin:0;color:var(--muted);max-width:40em}
+.rail{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 20px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.card{flex:0 0 min(320px,82%);scroll-snap-align:start;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--accent);transform:translateY(-4px)}
+.art{height:150px;display:grid;place-items:center;color:var(--accent);border-bottom:1px solid var(--line);background:radial-gradient(circle,color-mix(in srgb,var(--accent) 18%,transparent) 0 28%,transparent 29%),repeating-radial-gradient(circle,transparent 0 22px,color-mix(in srgb,var(--accent) 14%,transparent) 22px 23px)}
+.art svg{width:44px;height:44px}
+.card h3{margin:20px 22px 8px;font-size:21px}
+.card p{margin:0 22px 14px;color:var(--muted);font-size:15px}
+.card .inc{margin-top:auto;padding:12px 0 18px;margin-bottom:0;border-top:1px solid var(--line);color:var(--ink);font-size:14px}
+.railbar{display:flex;align-items:center;gap:12px;margin-top:8px}
+.track{flex:1;height:2px;background:var(--line);position:relative}
+.track span{position:absolute;top:0;bottom:0;left:0;width:20%;background:var(--accent);transition:left .2s}
+.railbar button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.railbar button:hover{border-color:var(--accent)}

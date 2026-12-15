@@ -1,0 +1,21 @@
+/* Loading screen (gears and progress bar) shown between pages. */
+/* Page transition overlay */
+#warp{position:fixed;inset:0;z-index:50;display:grid;place-items:center;pointer-events:none;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;clip-path:circle(0 at 50% 50%);transition:clip-path .6s cubic-bezier(.7,0,.3,1)}
+#warp.on{clip-path:circle(150% at 50% 50%)}
+#warp svg{width:min(380px,75vw);overflow:visible}
+#warp .ln{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:1200;stroke-dashoffset:1200}
+#warp.on .ln{animation:draw .8s .15s forwards}
+#warp text{fill:var(--ink);font:600 22px var(--font-sans);opacity:0}
+#warp.on text{animation:fadein .35s .45s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fadein{to{opacity:1}}
+.lib-page,#sections{overflow:hidden}
+.carousel{position:relative;width:100vw;margin-left:calc(50% - 50vw);display:flex;flex-direction:column;align-items:center}
+.ring{position:relative;width:100%;height:min(72vh,680px);cursor:pointer;touch-action:pan-y}
+.ring canvas{display:block;width:100%;height:100%;position:relative;z-index:1}
+/* Loading screen: meshing gears and a progress bar */
+#warp .gear{fill:var(--surface);stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+#warp .ga{animation:spin 6s linear infinite}#warp .gb{animation:spinr 4.5s linear infinite}#warp .gc{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes spinr{to{transform:rotate(-360deg)}}
+#warp .trk{fill:var(--line)}#warp .prog{fill:var(--accent);width:0}
+#warp.on .prog{animation:prog 1.15s cubic-bezier(.4,0,.2,1) .1s forwards}
+@keyframes prog{to{width:220px}}

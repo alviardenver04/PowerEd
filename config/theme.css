@@ -1,0 +1,10 @@
+/* THEME: colours and fonts for the whole website. Edit values here, nothing else needed.
+   Dark colours are the first block, light colours (for light-mode visitors) are the next two.
+   (The two lines at the bottom of the first block - box-sizing and padding - are phone safe-area settings: leave them.) */
+:root{--bg:#0a1729;--surface:#0f2138;--line:#1f3f66;--grid:rgba(79,180,255,.07);--ink:#e8f0fa;--muted:#8fa7c4;--accent:#4fd1ff;--accent-ink:#04121f;--sky:#a8ecff;--steel:#c9d8ec;--volt:#7c95ff;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eaf1f9;--surface:#f6f9fd;--line:#b7cbe2;--grid:rgba(20,80,150,.08);--ink:#0c2340;--muted:#4b6584;--accent:#0a6fb3;--accent-ink:#fff;--sky:#2b8fd6;--steel:#4f6a8a;--volt:#3f55d0;color-scheme:light}}
+:root[data-theme="light"]{--bg:#eaf1f9;--surface:#f6f9fd;--line:#b7cbe2;--grid:rgba(20,80,150,.08);--ink:#0c2340;--muted:#4b6584;--accent:#0a6fb3;--accent-ink:#fff;--sky:#2b8fd6;--steel:#4f6a8a;--volt:#3f55d0;color-scheme:light}
+
+/* FONTS: change the names here. If you use a different Google font, also change fontsUrl in config/site.config.js */
+:root{--font-sans:"IBM Plex Sans",system-ui,sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,monospace}

@@ -1,0 +1,63 @@
+// NOT USED. The original file had this exploded-pump hero scene, but its page element (#stage) was removed,
+// so it never ran. Kept here only in case you want it back.
+// Hero 3D scene: exploded-view drawing of a centrifugal pump
+(function(){
+const el=document.getElementById('stage'),tip=document.getElementById('tip');
+if(!window.THREE||!el)return;
+const cs=getComputedStyle(document.documentElement),col=v=>new THREE.Color(cs.getPropertyValue(v).trim());
+const A=col('--accent'),M=col('--muted'),H=col('--ink');
+let r;try{r=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return}
+r.setPixelRatio(Math.min(devicePixelRatio,2));el.prepend(r.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,600);
+cam.position.set(54,36,96);cam.lookAt(6,-1,0);
+const root=new THREE.Group();root.position.x=-4;scene.add(root);
+const grid=new THREE.GridHelper(140,28,M,M);grid.material.transparent=true;grid.material.opacity=.22;grid.position.y=-15;root.add(grid);
+// A "piece" is one named part of the pump. dx/dy = how far it moves in the exploded view.
+const pieces=[];
+function piece(name,dx,dy,build){const g=new THREE.Group();g.userData={name,dx,dy,hit:[],lines:[]};build(g);
+const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3());g.userData.anchor=new THREE.Vector3(c.x,b.max.y+1.5,c.z);
+root.add(g);pieces.push(g);return g}
+// P adds one shape (outline + faint fill) to a piece
+function P(g,geo,p=[0,0,0],rt=[0,0,0]){const mat=new THREE.LineBasicMaterial({color:A}),m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:A,transparent:true,opacity:.04,depthWrite:false,side:THREE.DoubleSide}));
+m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),mat));m.position.set(...p);m.rotation.set(...rt);m.userData.piece=g;g.add(m);g.userData.hit.push(m);g.userData.lines.push(mat)}
+// Centrifugal pump parts, laid out along the shaft (x axis)
+const C=(a,b,h,s=24)=>new THREE.CylinderGeometry(a,b,h,s),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),X=g=>g.rotateZ(Math.PI/2);
+piece('Pump casing',-16,0,g=>{P(g,X(C(8,8,6,32)),[-14,0,0]);P(g,C(2.2,2.2,6,16),[-14,9,0]);P(g,C(3.4,3.4,.8,24),[-14,12.2,0]);P(g,X(C(2.6,2.6,5,16)),[-19.5,0,0]);P(g,X(C(3.8,3.8,.8,24)),[-22.2,0,0]);P(g,B(3,4,8),[-14,-6.5,0])});
+const imp=piece('Impeller',-6,0,g=>{P(g,X(C(6,6,.5,32)),[-11.4,0,0]);P(g,X(C(2,3,1.6,24)),[-12.6,0,0]);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;P(g,B(1.6,4,.3),[-12.4,Math.cos(a)*3.8,Math.sin(a)*3.8],[a,.35,0])}});
+piece('Seal and cover',4,0,g=>{P(g,X(C(7,7,1,32)),[-10.5,0,0]);P(g,X(C(2,2.4,2.4,16)),[-8.6,0,0])});
+const shaft=piece('Shaft',0,8,g=>{P(g,X(C(.7,.7,22,10)),[-1,0,0]);P(g,X(C(.9,.9,1,10)),[-5,0,0])});
+piece('Bearing housing',10,0,g=>{P(g,X(C(3.5,3.5,10,20)),[0,0,0]);P(g,B(6,5.6,5),[0,-5.4,0]);P(g,C(.7,.7,.4,12).rotateX(Math.PI/2),[0,0,3.6]);P(g,X(C(4,4,.8,20)),[-5,0,0])});
+const cpl=piece('Coupling',16,0,g=>{P(g,X(C(2.4,2.4,2,16)),[8,0,0]);P(g,X(C(2.4,2.4,2,16)),[10.6,0,0]);P(g,X(C(2,2,.6,8)),[9.3,0,0])});
+piece('Electric motor',26,0,g=>{P(g,X(C(6,6,16,32)),[20,0,0]);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;P(g,B(15,1,.25),[20,Math.cos(a)*6.4,Math.sin(a)*6.4],[a,0,0])}
+ P(g,X(C(5,6,1.5,32)),[11.3,0,0]);P(g,X(C(6,5,3,32)),[29.5,0,0]);P(g,B(4,3,4),[20,7.6,0]);P(g,B(12,2.6,10),[20,-6.6,0])});
+piece('Baseplate',0,-5,g=>{P(g,B(48,1,15),[4,-8.5,0]);for(const x of[-18,26])for(const z of[-6,6])P(g,C(.5,.5,1.4,8),[x,-8.5,z])});
+const hits=pieces.flatMap(p=>p.userData.hit);
+// Numbered part labels (shown when exploded) and the explode/assemble button
+const tmp=new THREE.Vector3();
+pieces.forEach((p,i)=>{const s=document.createElement('span');s.className='plabel';s.textContent=(i+1)+'  '+p.userData.name;s.style.opacity=0;el.append(s);p.userData.tag=s});
+let E=0,ET=0;const xb=document.getElementById('explode');
+function toggle(){ET=ET?0:1;xb.textContent=ET?'Assemble':'Exploded view'}
+xb.onclick=toggle;
+// Interaction
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+let drag=false,lx=0,hot=null;
+function setHot(o){if(o===hot)return;if(hot)hot.userData.lines.forEach(l=>l.color.copy(A));hot=o;if(hot)hot.userData.lines.forEach(l=>l.color.copy(H));tip.textContent=hot?hot.userData.name:'';tip.style.opacity=hot&&E<.5?1:0}
+el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;lx=e.clientX;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointerup',()=>drag=false);el.addEventListener('pointercancel',()=>drag=false);
+el.addEventListener('pointerleave',()=>setHot(null));
+el.addEventListener('pointermove',e=>{const b=el.getBoundingClientRect();
+if(drag){root.rotation.y+=(e.clientX-lx)*.008;lx=e.clientX}
+mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mp,cam);
+const h=ray.intersectObjects(hits,false)[0];setHot(h?h.object.userData.piece:null);
+tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px'});
+function size(){const w=el.clientWidth,h=el.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(el);size();
+let t=0;(function loop(){requestAnimationFrame(loop);if(!drag&&!still)root.rotation.y+=.0022;if(!still)t+=.004;
+E+=(ET-E)*(still?1:.05);
+if(!still)[imp,shaft,cpl].forEach(p=>p.rotation.x+=.05);
+const w=el.clientWidth,hh=el.clientHeight;
+pieces.forEach(p=>{p.position.set(p.userData.dx*E,p.userData.dy*E,0);tmp.copy(p.userData.anchor).add(p.position);root.localToWorld(tmp).project(cam);
+const s=p.userData.tag;s.style.opacity=Math.max(0,E*2-1);s.style.transform=`translate(${(tmp.x+1)/2*w}px,${(1-tmp.y)/2*hh}px) translate(-50%,-100%)`});
+r.render(scene,cam)})();
+if(!still)setTimeout(()=>{if(!ET)toggle()},1600);
+})();

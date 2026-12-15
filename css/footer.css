@@ -1,0 +1,7 @@
+/* Footer at the bottom of the home page. */
+footer{border-top:1px solid var(--line);padding:56px 0 32px;color:var(--muted);font-size:15px}
+.fgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}
+.fgrid h4{color:var(--ink);margin:0 0 12px;font-size:15px}
+.fgrid a{display:block;padding:3px 0}.fgrid a:hover{color:var(--ink)}
+.copy{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:13px}
+@media (max-width:700px){.fgrid{grid-template-columns:1fr 1fr}.fgrid>div:first-child{grid-column:1/-1}}

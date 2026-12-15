@@ -1,0 +1,22 @@
+/* Top navigation bar and buttons. */
+/* Navigation */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;border-bottom:1px solid transparent;transition:background .25s,border-color .25s}
+header.scrolled{background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom-color:var(--line)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:24px;height:68px} /* logo left, links right */
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.01em;justify-self:start}
+.logo svg{color:var(--accent)}
+.links{position:relative;display:flex;gap:28px;margin-left:auto;font-size:15px;font-weight:500;color:var(--muted)}
+.links a{position:relative;padding:22px 0;white-space:nowrap;transition:color .2s}
+.links a:hover,.links a[aria-current]{color:var(--ink)}
+.pill{position:absolute;bottom:14px;left:0;width:0;height:2px;background:var(--accent);transition:transform .35s cubic-bezier(.3,.7,.3,1),width .35s cubic-bezier(.3,.7,.3,1)} /* sliding underline under the current link */
+.nav>.btn{justify-self:end}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:4px;font:600 14px/1 inherit;letter-spacing:.06em;border:1px solid var(--accent);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--accent)}
+.menu{display:none;justify-self:end;place-items:center;background:none;border:1px solid var(--line);border-radius:999px;color:var(--ink);padding:8px;cursor:pointer}
+@media (max-width:960px){.nav{grid-template-columns:1fr auto}.nav>.btn,.links{display:none}.menu{display:grid}
+.links.open{display:flex;flex-direction:column;position:fixed;inset:calc(68px + env(safe-area-inset-top,0px)) 0 0;border:0;border-radius:0;background:var(--bg);padding:24px;gap:0;font-size:26px;font-weight:600}
+.links.open a{padding:16px 8px;border-radius:0;border-bottom:1px solid var(--line);color:var(--ink)}
+.links.open a[aria-current]{color:var(--accent)}
+.links.open .pill{display:none}}

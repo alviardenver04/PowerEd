@@ -1,0 +1,21 @@
+/* The Switch-library dropdown menu. */
+/* Library switcher: one button that opens a menu of every library, so there is no row of tabs taking space */
+.libsw{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--ink);font:600 17px/1.2 var(--font-sans);text-align:left;cursor:pointer}
+.libsw svg{width:20px;height:20px;flex:none;color:var(--accent)}.libsw .chev{margin-left:auto;width:16px;height:16px;color:var(--muted)}
+.libsw:hover,.libsw[aria-expanded="true"]{border-color:var(--accent)}
+.tree .libsw{width:100%;margin:0 0 12px}.soon .libsw{align-self:flex-start}
+#libmenu{position:fixed;z-index:40;overflow:auto;padding:8px;border:1px solid color-mix(in srgb,var(--accent) 50%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:blur(10px);box-shadow:0 16px 48px rgba(0,0,0,.4)}
+#libmenu[hidden]{display:none}
+.lm-h{padding:6px 10px 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+#libmenu a{display:flex;align-items:center;gap:12px;padding:10px;border-radius:8px;color:var(--ink)}
+#libmenu a svg{width:20px;height:20px;flex:none;color:var(--accent)}
+#libmenu a span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+#libmenu a b{font-size:15px;font-weight:600}#libmenu a small{font-size:13px;color:var(--muted)}
+#libmenu a em{margin-left:auto;flex:none;font-style:normal;font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
+#libmenu a:hover,#libmenu a:focus-visible{background:color-mix(in srgb,var(--accent) 14%,transparent);outline:none}
+#libmenu a[aria-current]{background:color-mix(in srgb,var(--accent) 20%,transparent)}#libmenu a[aria-current] b{color:var(--accent)}
+#libmenu .lm-home{margin-top:6px;padding-top:14px;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.cbody #pp{background:#f5a524;border:1px solid #f5a524;color:#1a1203;font-weight:600}.cbody #pp:hover{filter:brightness(1.1)}.cbody input[type=range]{accent-color:#f5a524}
+
+.rtag{margin-left:auto;flex:none;padding:2px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;font-weight:500;color:var(--muted)}#tree button[aria-selected="true"] .rtag{border-color:var(--accent);color:var(--accent)}
+.viewer.none .tools,.side.none h4,.side.none #ctrl{display:none}.vhint{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font-size:15px;pointer-events:none}.vhint[hidden]{display:none}
