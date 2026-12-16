@@ -162,6 +162,15 @@
       return [x, y, z];
     };
 
+    // p = valve opening, 0 (closed) to 1 (fully open)
+    function applyOpen(p) {
+      open = p;
+      lift = p * travel;
+      plugGroup.position.y = lift;
+      turnGroup.rotation.y = p * Math.PI * 6;
+    }
+    applyOpen(open);
+
     return {
       g,
       fit: 1.4,
@@ -176,11 +185,13 @@
         ['Inlet flange', () => V(-3.5, -3.2, 2.8)],
         ['Outlet flange', () => V(3.5, -3.2, 2.8)]
       ],
+      // Kept so the item still works if PowerEd calls set(p) with a 0..1 value
       set(p) {
-        open = p;
-        lift = p * travel;
-        plugGroup.position.y = lift;
-        turnGroup.rotation.y = p * Math.PI * 6;
+        applyOpen(p);
+      },
+      // Called by the 'slider' control: param 'open', value 0..100
+      setControl(param, v) {
+        if (param === 'open') applyOpen(v / 100);
       },
       tick(t, dt) {
         fq = Math.pow(open, .75);
@@ -201,7 +212,7 @@
     title: 'Globe valve',
     principle: 'A globe valve guides water along an S-shaped path inside a rounded body, forcing it upward through a horizontal seat ring. Turning the handwheel moves a threaded stem and a tapered plug straight up or down against that seat. Because the gap between the plug and seat changes smoothly with each turn, globe valves are well suited for fine flow control as well as tight shut-off.',
     controls: [
-      { type: 'sweep', label: 'Valve opening', start: .5, read: p => Math.round(p * 100) + '% open' }
+      { type: 'slider', label: 'Valve opening', param: 'open', min: 0, max: 100, step: 1, start: 50, unit: '% open' }
     ],
     build: build
   });
