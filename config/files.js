@@ -19,7 +19,7 @@ PowerEd.files = {
   // The library screen engine and the control types (sliders, switches...)
   engine: ['js/core/library-engine.js'],
   controls: ['controls/control-registry.js', 'controls/sweep.js', 'controls/toggle.js',
-    'controls/slider.js', 'controls/buttons.js', 'controls/status.js'],
+    'controls/slider.js', 'controls/buttons.js', 'controls/status.js', 'controls/momentary.js', 'controls/estop.js'],
 
   // ---- LIBRARY ITEMS: one line per equipment / instrument / valve ----
   items: [
@@ -43,7 +43,7 @@ PowerEd.files = {
     'libraries/valves/diaphragm-valve.js',
     'libraries/valves/gate-valve.js',
     'libraries/valves/globe-valve.js',
-    'libraries/simulator/swro-skid.js',
+    'libraries/simulator/fly-ash-chute.js',
   ],
 
   // ---- FUTURE FEATURES (structure ready, see quiz/ and simulators/) ----
@@ -51,7 +51,7 @@ PowerEd.files = {
     'quiz/quiz-engine.js', 'quiz/question-types/multiple-choice.js', 'quiz/categories.js',
     'quiz/questions/_example-questions.js', 'quiz/quizzes.js'
   ],
-  simulators: ['simulators/simulators.config.js'],
+  simulators: ['simulators/simulators.config.js', 'simulators/fly-ash-chute.js'],
 
   // Must stay last: builds the library pages, routing, menus and navigation
   last: ['js/core/router.js']
