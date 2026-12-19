@@ -19,7 +19,11 @@ PowerEd.files = {
   // The library screen engine and the control types (sliders, switches...)
   engine: ['js/core/library-engine.js'],
   controls: ['controls/control-registry.js', 'controls/sweep.js', 'controls/toggle.js',
-    'controls/slider.js', 'controls/buttons.js', 'controls/status.js', 'controls/momentary.js', 'controls/estop.js'],
+    'controls/slider.js', 'controls/buttons.js', 'controls/status.js', 'controls/choice.js',
+    'controls/segmented.js', 'controls/cards.js', 'controls/switch.js', 'controls/stepper.js',
+    'controls/dial.js', 'controls/chips.js', 'controls/meter.js',
+    'controls/number.js', 'controls/select.js', 'controls/momentary.js',
+    'controls/readout.js', 'controls/lamp.js', 'controls/estop.js'],
 
   // ---- LIBRARY ITEMS: one line per equipment / instrument / valve ----
   items: [
@@ -27,6 +31,7 @@ PowerEd.files = {
     'libraries/instruments/bourdon-gauge-c-type.js',
     'libraries/instruments/rtd.js',
     'libraries/instruments/filled-system-thermometer.js',
+    'libraries/instruments/capacitive-point-level-sensor.js',
     'libraries/instruments/bimetallic-thermometer.js',
     'libraries/instruments/bellows-gauge.js',
     'libraries/instruments/thermocouple.js',

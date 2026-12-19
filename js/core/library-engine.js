@@ -4,176 +4,556 @@
 // Items are added with:  PowerEd.addItem('<libraryId>', { id, name, title, principle, controls:[...], build })
 // See templates/item.template.js for the full list of item fields.
 (function () {
-  var P = PowerEd, K = P.kit, still = K.still;
+  var P = PowerEd,
+    K = P.kit,
+    still = K.still;
   P.items = P.items || {};
-  P.addItem = function (libId, item) { (P.items[libId] = P.items[libId] || []).push(item); };
+  P.addItem = function (libId, item) {
+    (P.items[libId] = P.items[libId] || []).push(item);
+  };
   var noop = function () {};
 
   var markup = function (id, ph) {
-    return '<div class="wrap libwrap"><div class="lib">' +
-      '<aside class="lpanel tree"><button class="libsw" data-lib="' + id + '"></button><input class="tsearch" type="search" placeholder="' + ph + '" aria-label="' + ph + '" autocomplete="off"><div class="rowlist" aria-label="' + ph + '"></div></aside>' +
+    return (
+      '<div class="wrap libwrap"><div class="lib">' +
+      '<aside class="lpanel tree"><button class="libsw" data-lib="' +
+      id +
+      '"></button><input class="tsearch" type="search" placeholder="' +
+      ph +
+      '" aria-label="' +
+      ph +
+      '" autocomplete="off"><div class="rowlist" aria-label="' +
+      ph +
+      '"></div></aside>' +
       '<div class="viewer"><div class="i3d"></div><div class="bar"><button class="nback" aria-label="Previous item" title="Previous item"><i data-lucide="arrow-left"></i></button><button class="nfwd" aria-label="Next item" title="Next item"><i data-lucide="arrow-right"></i></button><div class="crumbs"></div></div>' +
       '<div class="tools"><button data-act="zin" aria-label="Zoom in" title="Zoom in"><i data-lucide="zoom-in"></i></button><button data-act="zout" aria-label="Zoom out" title="Zoom out"><i data-lucide="zoom-out"></i></button><button data-act="spin" aria-label="Auto-rotate" title="Auto-rotate" aria-pressed="false"><i data-lucide="rotate-3d"></i></button><button data-act="reset" aria-label="Reset view" title="Reset view"><i data-lucide="rotate-ccw"></i></button><button data-act="labels" aria-label="Show labels" title="Show labels" aria-pressed="false"><i data-lucide="tag"></i></button></div></div>' +
-      '<aside class="lpanel side"><h3 class="stitle"></h3><article class="detail"></article><h4>Controls</h4><div class="ctrl"><div class="cbody"></div></div></aside></div></div>';
+      '<aside class="lpanel side"><h3 class="stitle"></h3><article class="detail"></article><h4>Controls</h4><div class="ctrl"><div class="cbody"></div></div></aside></div></div>'
+    );
   };
 
   function makeLibrary(cfg) {
-    var sec = document.getElementById(cfg.id); if (!sec) return;
-    var r; try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
+    var sec = document.getElementById(cfg.id);
+    if (!sec) return;
+    var r;
+    try {
+      r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (e) {
+      return;
+    }
     sec.innerHTML = markup(cfg.id, cfg.search);
-    var q = function (s) { return sec.querySelector(s); };
-    var stageEl = q('.i3d'), list = q('.rowlist'), cbody = q('.cbody'), crumbs = q('.crumbs'), detail = q('.detail'), stitle = q('.stitle'),
-      nb = q('.nback'), nf = q('.nfwd'), tsearch = q('.tsearch'), sideEl = q('.side'), viewerEl = q('.viewer');
-    stageEl.setAttribute('aria-label', 'Interactive 3D drawing of the selected ' + cfg.kind);
-    var items = function () { return P.items[cfg.id] || []; }, tags = cfg.tags || {};
-    var IW = 272, IH = 198, idpr = Math.min(devicePixelRatio, 2), ic = document.createElement('canvas'), ictx = ic.getContext('2d');
-    ic.className = 'inset'; ic.width = IW * idpr; ic.height = IH * idpr; ic.hidden = true; ic.setAttribute('aria-hidden', 'true'); viewerEl.append(ic);
-    r.setPixelRatio(Math.min(devicePixelRatio, 2)); stageEl.append(r.domElement);
-    var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 500), stage = new THREE.Group(); scene.add(stage);
-    var model = null, Pv = .5, item = null, sel = null, order = [], ctrls = [], els = [], yaw = 0, pitch = 0, drag = false, lx = 0, ly = 0, zoom = 1, showLbl = false, auto = false;
+    var q = function (s) {
+      return sec.querySelector(s);
+    };
+    var stageEl = q(".i3d"),
+      list = q(".rowlist"),
+      cbody = q(".cbody"),
+      crumbs = q(".crumbs"),
+      detail = q(".detail"),
+      stitle = q(".stitle"),
+      nb = q(".nback"),
+      nf = q(".nfwd"),
+      tsearch = q(".tsearch"),
+      sideEl = q(".side"),
+      viewerEl = q(".viewer");
+    stageEl.setAttribute(
+      "aria-label",
+      "Interactive 3D drawing of the selected " + cfg.kind,
+    );
+    var items = function () {
+        return P.items[cfg.id] || [];
+      },
+      tags = cfg.tags || {};
+    var IW = 272,
+      IH = 198,
+      idpr = Math.min(devicePixelRatio, 2),
+      ic = document.createElement("canvas"),
+      ictx = ic.getContext("2d");
+    ic.className = "inset";
+    ic.width = IW * idpr;
+    ic.height = IH * idpr;
+    ic.hidden = true;
+    ic.setAttribute("aria-hidden", "true");
+    viewerEl.append(ic);
+    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    stageEl.append(r.domElement);
+    var scene = new THREE.Scene(),
+      cam = new THREE.PerspectiveCamera(30, 1, 1, 500),
+      stage = new THREE.Group();
+    scene.add(stage);
+    var model = null,
+      Pv = 0.5,
+      item = null,
+      sel = null,
+      order = [],
+      ctrls = [],
+      els = [],
+      yaw = 0,
+      pitch = 0,
+      drag = false,
+      lx = 0,
+      ly = 0,
+      zoom = 1,
+      showLbl = false,
+      auto = false;
 
     // ---- the list on the left, filtered by the search box ----
     // Items with a  category  (and optional  subcategory)  are grouped under folding headings. Items without one stay loose.
     function row(l) {
-      var b = document.createElement('button'), n = document.createElement('span');
-      b.dataset.id = l.id; b.setAttribute('aria-selected', l.id === sel); n.textContent = l.name; b.append(n);
-      if (l.tag) { var g = document.createElement('span'); g.className = 'rtag mono'; g.textContent = l.tag; b.append(g); }
-      b.onclick = function () { select(l.id, 0); }; return b;
+      var b = document.createElement("button"),
+        n = document.createElement("span");
+      b.dataset.id = l.id;
+      b.setAttribute("aria-selected", l.id === sel);
+      n.textContent = l.name;
+      b.append(n);
+      b.onclick = function () {
+        select(l.id, 0);
+      };
+      return b;
     }
-    function group(parent, title, level, open) {   // a folding heading; returns the box to put rows in
-      var d = document.createElement('details'), sm = document.createElement('summary'), box = document.createElement('div');
-      d.className = 'cat cat' + level; d.open = open; sm.textContent = title; box.className = 'catbody'; d.append(sm, box); parent.append(d); return box;
+    function group(parent, title, level, open) {
+      // a folding heading; returns the box to put rows in
+      var d = document.createElement("details"),
+        sm = document.createElement("summary"),
+        box = document.createElement("div");
+      d.className = "cat cat" + level;
+      d.open = open;
+      sm.textContent = title;
+      box.className = "catbody";
+      d.append(sm, box);
+      parent.append(d);
+      return box;
     }
-        function renderList() {
-      var words = tsearch.value.toLowerCase().split(/\s+/).filter(Boolean), searching = words.length > 0; list.textContent = '';
-      var hits = items().filter(function (l) { var hay = (l.name + ' ' + (l.tag || '') + ' ' + (tags[l.tag] || '') + ' ' + (l.category || '') + ' ' + (l.subcategory || '')).toLowerCase(); return words.every(function (w) { return hay.indexOf(w) >= 0; }); });
+    function renderList() {
+      var words = tsearch.value.toLowerCase().split(/\s+/).filter(Boolean),
+        searching = words.length > 0;
+      list.textContent = "";
+      var hits = items().filter(function (l) {
+        var hay = (
+          l.name +
+          " " +
+          (l.tag || "") +
+          " " +
+          (tags[l.tag] || "") +
+          " " +
+          (l.category || "") +
+          " " +
+          (l.subcategory || "")
+        ).toLowerCase();
+        return words.every(function (w) {
+          return hay.indexOf(w) >= 0;
+        });
+      });
       // A to Z by name (numbers sort naturally: Valve 2 before Valve 10). Set  sort:'manual'  in libraries.config.js to keep the load order instead.
-      var abc = function (a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); };
-      if (cfg.sort !== 'manual') hits.sort(function (a, b) { return abc(a.name, b.name); });
+      var abc = function (a, b) {
+        return String(a).localeCompare(String(b), undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+      };
+      if (cfg.sort !== "manual")
+        hits.sort(function (a, b) {
+          return abc(a.name, b.name);
+        });
       order = [];
-      if (!hits.length) { var p = document.createElement('p'); p.className = 'nomatch'; p.textContent = 'No ' + cfg.plural + ' match \u201c' + tsearch.value.trim() + '\u201d.'; list.append(p); return; }
-      var loose = hits.filter(function (l) { return !l.category; }), cats = [];
-      var others = []; hits.forEach(function (l) { if (l.category && (cfg.categories || []).indexOf(l.category) < 0 && others.indexOf(l.category) < 0) others.push(l.category); });
-      if (cfg.sort !== 'manual') others.sort(abc);
-      (cfg.categories || []).concat(others).forEach(function (c) { if (c && cats.indexOf(c) < 0 && hits.some(function (l) { return l.category === c; })) cats.push(c); });
-      loose.forEach(function (l) { list.append(row(l)); order.push(l.id); });
+      if (!hits.length) {
+        var p = document.createElement("p");
+        p.className = "nomatch";
+        p.textContent =
+          "No " +
+          cfg.plural +
+          " match \u201c" +
+          tsearch.value.trim() +
+          "\u201d.";
+        list.append(p);
+        return;
+      }
+      var loose = hits.filter(function (l) {
+          return !l.category;
+        }),
+        cats = [];
+      var others = [];
+      hits.forEach(function (l) {
+        if (
+          l.category &&
+          (cfg.categories || []).indexOf(l.category) < 0 &&
+          others.indexOf(l.category) < 0
+        )
+          others.push(l.category);
+      });
+      if (cfg.sort !== "manual") others.sort(abc);
+      (cfg.categories || []).concat(others).forEach(function (c) {
+        if (
+          c &&
+          cats.indexOf(c) < 0 &&
+          hits.some(function (l) {
+            return l.category === c;
+          })
+        )
+          cats.push(c);
+      });
+      loose.forEach(function (l) {
+        list.append(row(l));
+        order.push(l.id);
+      });
       cats.forEach(function (c) {
-        var inCat = hits.filter(function (l) { return l.category === c; }), box = group(list, c, 1, true), subs = [];
-        inCat.filter(function (l) { return !l.subcategory; }).forEach(function (l) { box.append(row(l)); order.push(l.id); });
-        inCat.forEach(function (l) { if (l.subcategory && subs.indexOf(l.subcategory) < 0) subs.push(l.subcategory); });
-        if (cfg.sort !== 'manual') subs.sort(abc);
-        subs.forEach(function (sc) { var sb = group(box, sc, 2, true); inCat.filter(function (l) { return l.subcategory === sc; }).forEach(function (l) { sb.append(row(l)); order.push(l.id); }); });
+        var inCat = hits.filter(function (l) {
+            return l.category === c;
+          }),
+          box = group(list, c, 1, true),
+          subs = [];
+        inCat
+          .filter(function (l) {
+            return !l.subcategory;
+          })
+          .forEach(function (l) {
+            box.append(row(l));
+            order.push(l.id);
+          });
+        inCat.forEach(function (l) {
+          if (l.subcategory && subs.indexOf(l.subcategory) < 0)
+            subs.push(l.subcategory);
+        });
+        if (cfg.sort !== "manual") subs.sort(abc);
+        subs.forEach(function (sc) {
+          var sb = group(box, sc, 2, true);
+          inCat
+            .filter(function (l) {
+              return l.subcategory === sc;
+            })
+            .forEach(function (l) {
+              sb.append(row(l));
+              order.push(l.id);
+            });
+        });
       });
     }
-    tsearch.oninput = renderList; renderList();
+    tsearch.oninput = renderList;
+    renderList();
 
     // ---- controls on the right panel (each control type lives in controls/) ----
-    function clearControls() { ctrls.forEach(function (c) { c.destroy && c.destroy(); }); ctrls = []; cbody.innerHTML = ''; }
+    function clearControls() {
+      ctrls.forEach(function (c) {
+        c.destroy && c.destroy();
+      });
+      ctrls = [];
+      cbody.innerHTML = "";
+    }
     var ctx = {
-      setPrimary: function (v) { Pv = v; model && model.set(v); },            // the main 0..1 value (what the slider drives)
-      setParam: function (name, v) { model && model.setControl && model.setControl(name, v); }, // any other named control
-      getPrimary: function () { return Pv; }
+      setPrimary: function (v) {
+        Pv = v;
+        model && model.set(v);
+      }, // the main 0..1 value (what the slider drives)
+      setParam: function (name, v) {
+        model && model.setControl && model.setControl(name, v);
+      }, // any other named control
+      getPrimary: function () {
+        return Pv;
+      },
     };
     function buildControls() {
       (item.controls || []).forEach(function (o, i) {
         var def = P.controlTypes[o.type];
-        if (!def) { var m = document.createElement('p'); m.textContent = 'Unknown control type: ' + o.type; cbody.append(m); return; }
-        var c = def.create(o, ctx, cfg.id + '-' + i); cbody.append(c.el); ctrls.push(c);
+        if (!def) {
+          var m = document.createElement("p");
+          m.textContent = "Unknown control type: " + o.type;
+          cbody.append(m);
+          return;
+        }
+        var c = def.create(o, ctx, cfg.id + "-" + i);
+        cbody.append(c.el);
+        ctrls.push(c);
       });
     }
 
     // ---- choosing an item (with a smooth slide + fade when you browse with the arrows) ----
     function clearModel() {
-      if (model) { stage.remove(model.g); model.destroy && model.destroy(); model = null; }
-      r.domElement.style.visibility = ''; viewerEl.classList.remove('is-custom'); els.forEach(function (n) { n.remove(); }); els = [];
+      if (model) {
+        stage.remove(model.g);
+        model.destroy && model.destroy();
+        model = null;
+      }
+      r.domElement.style.visibility = "";
+      viewerEl.classList.remove("is-custom");
+      els.forEach(function (n) {
+        n.remove();
+      });
+      els = [];
     }
-    function animEls() { return [stageEl, ic].concat([].slice.call(sideEl.children)); }
-    function setAnim(on, dx) {   // on=false: slide away + fade. on=true: start off to the side, then glide in.
+    function animEls() {
+      return [stageEl, ic].concat([].slice.call(sideEl.children));
+    }
+    function setAnim(on, dx) {
+      // on=false: slide away + fade. on=true: start off to the side, then glide in.
       animEls().forEach(function (e) {
-        if (!on) { e.style.transition = 'opacity .16s ease, transform .16s ease'; e.style.opacity = 0; e.style.transform = 'translateX(' + (-dx) + 'px)'; }
-        else { e.style.transition = 'none'; e.style.opacity = 0; e.style.transform = 'translateX(' + dx + 'px)'; e.offsetWidth; e.style.transition = 'opacity .3s ease, transform .3s cubic-bezier(.2,.7,.2,1)'; e.style.opacity = ''; e.style.transform = ''; }
+        if (!on) {
+          e.style.transition = "opacity .16s ease, transform .16s ease";
+          e.style.opacity = 0;
+          e.style.transform = "translateX(" + -dx + "px)";
+        } else {
+          e.style.transition = "none";
+          e.style.opacity = 0;
+          e.style.transform = "translateX(" + dx + "px)";
+          e.offsetWidth;
+          e.style.transition =
+            "opacity .3s ease, transform .3s cubic-bezier(.2,.7,.2,1)";
+          e.style.opacity = "";
+          e.style.transform = "";
+        }
       });
     }
-    var swapTimer = 0, target = null;   // target = the item we are sliding towards (so fast clicks keep counting)
+    var swapTimer = 0,
+      target = null; // target = the item we are sliding towards (so fast clicks keep counting)
     // dir: 1 = next, -1 = previous, 0 = picked from the list (just fades, no sliding)
     function select(id, dir) {
-      clearTimeout(swapTimer); target = id;
-      var dx = dir * 36, anim = !still && model && item && id !== sel;
-      if (anim) { setAnim(false, dx); swapTimer = setTimeout(function () { show(id); setAnim(true, dx); }, 160); }
-      else { show(id); if (!still && dir !== undefined) setAnim(true, dx); }
+      clearTimeout(swapTimer);
+      target = id;
+      var dx = dir * 36,
+        anim = !still && model && item && id !== sel;
+      if (anim) {
+        setAnim(false, dx);
+        swapTimer = setTimeout(function () {
+          show(id);
+          setAnim(true, dx);
+        }, 160);
+      } else {
+        show(id);
+        if (!still && dir !== undefined) setAnim(true, dx);
+      }
     }
     function show(id) {
-      target = null; emptyState(false);
-      item = items().filter(function (l) { return l.id === id; })[0]; sel = id;
-      var rows = list.querySelectorAll('button[data-id]');
-      rows.forEach(function (b) { var on = b.dataset.id === id; b.setAttribute('aria-selected', on); if (on) { var d = b.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } b.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); } });
-      var path = item.path || [cfg.root].concat(item.category || [], item.subcategory || [], item.title || item.name);
-      crumbs.innerHTML = path.map(function (s, i, a) { return i === a.length - 1 ? '<b>' + s + '</b>' : s; }).join(' / ');
-      clearControls(); clearModel(); Pv = item.start === undefined ? .5 : item.start;
-      if (item.mount) { // custom drawing (for example generated by another AI): it gets its own empty box
-        var host = document.createElement('div'); host.className = 'custom-host'; stageEl.append(host);
+      target = null;
+      emptyState(false);
+      item = items().filter(function (l) {
+        return l.id === id;
+      })[0];
+      sel = id;
+      var rows = list.querySelectorAll("button[data-id]");
+      rows.forEach(function (b) {
+        var on = b.dataset.id === id;
+        b.setAttribute("aria-selected", on);
+        if (on) {
+          var d = b.closest("details");
+          while (d) {
+            d.open = true;
+            d = d.parentElement.closest("details");
+          }
+          b.scrollIntoView({
+            block: "nearest",
+            behavior: still ? "auto" : "smooth",
+          });
+        }
+      });
+      var path =
+        item.path ||
+        [cfg.root].concat(
+          item.category || [],
+          item.subcategory || [],
+          item.title || item.name,
+        );
+      crumbs.innerHTML = path
+        .map(function (s, i, a) {
+          return i === a.length - 1 ? "<b>" + s + "</b>" : s;
+        })
+        .join(" / ");
+      clearControls();
+      clearModel();
+      Pv = item.start === undefined ? 0.5 : item.start;
+      if (item.mount) {
+        // custom drawing (for example generated by another AI): it gets its own empty box
+        var host = document.createElement("div");
+        host.className = "custom-host";
+        stageEl.append(host);
         var o = item.mount(host, { THREE: THREE, kit: K }) || {};
-        model = { g: new THREE.Group(), labels: [], set: o.set || noop, tick: o.tick || noop, custom: true, destroy: function () { o.destroy && o.destroy(); host.remove(); } };
-        r.domElement.style.visibility = 'hidden'; viewerEl.classList.add('is-custom');
-      } else { model = item.build(); }
-      stage.add(model.g); size(); ic.hidden = !model.inset;
-      els = model.labels.map(function (l) { var s = document.createElement('span'); s.className = 'lbl'; s.textContent = l[0]; s.hidden = true; stageEl.append(s); return s; });
-      model.set(Pv); buildControls();
+        model = {
+          g: new THREE.Group(),
+          labels: [],
+          set: o.set || noop,
+          tick: o.tick || noop,
+          custom: true,
+          destroy: function () {
+            o.destroy && o.destroy();
+            host.remove();
+          },
+        };
+        r.domElement.style.visibility = "hidden";
+        viewerEl.classList.add("is-custom");
+      } else {
+        model = item.build();
+      }
+      stage.add(model.g);
+      size();
+      ic.hidden = !model.inset;
+      els = model.labels.map(function (l) {
+        var s = document.createElement("span");
+        s.className = "lbl";
+        s.textContent = l[0];
+        s.hidden = true;
+        stageEl.append(s);
+        return s;
+      });
+      model.set(Pv);
+      buildControls();
       stitle.textContent = item.title || item.name;
-      var tagNote = item.tag && tags[item.tag] ? '<p><b>' + item.tag + '</b> is the instrument tag: ' + tags[item.tag].toLowerCase() + ', as written on P&amp;ID drawings.</p>' : '';
-      detail.innerHTML = '<p>' + item.principle + '</p>' + (item.more || '') + tagNote;
+      var tagNote = "";
+      detail.innerHTML =
+        "<p>" + item.principle + "</p>" + (item.more || "") + tagNote;
     }
     // previous / next item in the list as currently shown (follows search and categories, wraps around)
     function step(d) {
       if (!order.length) return;
-      var i = order.indexOf(target || sel), n = i < 0 ? (d > 0 ? 0 : order.length - 1) : (i + d + order.length) % order.length;
+      var i = order.indexOf(target || sel),
+        n =
+          i < 0
+            ? d > 0
+              ? 0
+              : order.length - 1
+            : (i + d + order.length) % order.length;
       select(order[n], d);
     }
 
     // ---- nothing is selected when a library opens ----
-    var vh = document.createElement('div'); vh.className = 'vhint'; vh.textContent = 'Select ' + cfg.noun + ' from the list'; stageEl.append(vh);
-    function emptyState(on) { viewerEl.classList.toggle('none', on); sideEl.classList.toggle('none', on); vh.hidden = !on; }
-    function showEmpty() {
-      clearTimeout(swapTimer); target = null; setAnim(true, 0); clearControls(); clearModel(); ic.hidden = true; sel = null; item = null;
-      list.querySelectorAll('button[data-id]').forEach(function (b) { b.setAttribute('aria-selected', false); });
-      crumbs.innerHTML = '<b>' + cfg.root + '</b>'; stitle.textContent = 'Select ' + cfg.noun;
-      detail.innerHTML = '<p>' + (cfg.emptyHelp || 'Choose ' + cfg.noun + ' from the list to see how it is built and how it works.') + '</p>'; emptyState(true);
+    var vh = document.createElement("div");
+    vh.className = "vhint";
+    vh.textContent = "Select " + cfg.noun + " from the list";
+    stageEl.append(vh);
+    function emptyState(on) {
+      viewerEl.classList.toggle("none", on);
+      sideEl.classList.toggle("none", on);
+      vh.hidden = !on;
     }
-    addEventListener('hashchange', function () { if (location.hash === '#' + cfg.id) showEmpty(); });
-    nb.onclick = function () { step(-1); };
-    nf.onclick = function () { step(1); };
+    function showEmpty() {
+      clearTimeout(swapTimer);
+      target = null;
+      setAnim(true, 0);
+      clearControls();
+      clearModel();
+      ic.hidden = true;
+      sel = null;
+      item = null;
+      list.querySelectorAll("button[data-id]").forEach(function (b) {
+        b.setAttribute("aria-selected", false);
+      });
+      crumbs.innerHTML = "<b>" + cfg.root + "</b>";
+      stitle.textContent = "Select " + cfg.noun;
+      detail.innerHTML =
+        "<p>" +
+        (cfg.emptyHelp ||
+          "Choose " +
+            cfg.noun +
+            " from the list to see how it is built and how it works.") +
+        "</p>";
+      emptyState(true);
+    }
+    addEventListener("hashchange", function () {
+      if (location.hash === "#" + cfg.id) showEmpty();
+    });
+    nb.onclick = function () {
+      step(-1);
+    };
+    nf.onclick = function () {
+      step(1);
+    };
     // Keyboard: Left/Up = previous item, Right/Down = next item. Only while THIS library page is open,
     // and not while typing in the search box or using a slider/dropdown (they need the arrow keys themselves).
-    addEventListener('keydown', function (e) {
-      if (location.hash !== '#' + cfg.id || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      var t = e.target, tag = t && t.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
-      var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    addEventListener("keydown", function (e) {
+      if (
+        location.hash !== "#" + cfg.id ||
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey
+      )
+        return;
+      var t = e.target,
+        tag = t && t.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "SELECT" ||
+        tag === "TEXTAREA" ||
+        (t && t.isContentEditable)
+      )
+        return;
+      var d =
+        e.key === "ArrowRight" || e.key === "ArrowDown"
+          ? 1
+          : e.key === "ArrowLeft" || e.key === "ArrowUp"
+            ? -1
+            : 0;
       if (!d) return;
-      e.preventDefault(); step(d);   // preventDefault stops the page from scrolling
+      e.preventDefault();
+      step(d); // preventDefault stops the page from scrolling
     });
 
     // ---- camera, dragging, zoom and labels ----
-    stageEl.addEventListener('pointerdown', function (e) { if (e.target.closest('.tools') || (model && model.custom)) return; drag = true; lx = e.clientX; ly = e.clientY; stageEl.setPointerCapture(e.pointerId); });
-    stageEl.addEventListener('pointerup', function () { drag = false; }); stageEl.addEventListener('pointercancel', function () { drag = false; });
-    stageEl.addEventListener('pointermove', function (e) { if (drag) { yaw += (e.clientX - lx) * .008; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - ly) * .008)); lx = e.clientX; ly = e.clientY; } });
+    stageEl.addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".tools") || (model && model.custom)) return;
+      drag = true;
+      lx = e.clientX;
+      ly = e.clientY;
+      stageEl.setPointerCapture(e.pointerId);
+    });
+    stageEl.addEventListener("pointerup", function () {
+      drag = false;
+    });
+    stageEl.addEventListener("pointercancel", function () {
+      drag = false;
+    });
+    stageEl.addEventListener("pointermove", function (e) {
+      if (drag) {
+        yaw += (e.clientX - lx) * 0.008;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - ly) * 0.008));
+        lx = e.clientX;
+        ly = e.clientY;
+      }
+    });
     function size() {
-      var w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
-      r.setSize(w, h, false); cam.aspect = w / h;
-      var d = Math.max(46, 55 / cam.aspect) * zoom * ((model && model.fit) || 1);
-      cam.position.set(d * .2, d * .12, d * .97); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+      var w = stageEl.clientWidth,
+        h = stageEl.clientHeight;
+      if (!w || !h) return;
+      r.setSize(w, h, false);
+      cam.aspect = w / h;
+      var d =
+        Math.max(46, 55 / cam.aspect) * zoom * ((model && model.fit) || 1);
+      cam.position.set(d * 0.2, d * 0.12, d * 0.97);
+      cam.lookAt(0, 0, 0);
+      cam.updateProjectionMatrix();
     }
-    new ResizeObserver(size).observe(stageEl); size();
-    var zoomBy = function (f) { zoom = Math.max(.4, Math.min(1.6, zoom * f)); size(); };
-    stageEl.addEventListener('wheel', function (e) { if (model && model.custom) return; e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.08 : .93); }, { passive: false });
+    new ResizeObserver(size).observe(stageEl);
+    size();
+    var zoomBy = function (f) {
+      zoom = Math.max(0.4, Math.min(1.6, zoom * f));
+      size();
+    };
+    stageEl.addEventListener(
+      "wheel",
+      function (e) {
+        if (model && model.custom) return;
+        e.preventDefault();
+        zoomBy(e.deltaY > 0 ? 1.08 : 0.93);
+      },
+      { passive: false },
+    );
     var spinBtn = sec.querySelector('[data-act="spin"]');
-    sec.querySelectorAll('.tools button').forEach(function (b) {
+    sec.querySelectorAll(".tools button").forEach(function (b) {
       b.onclick = function () {
         var a = b.dataset.act;
-        if (a === 'zin') zoomBy(.85); else if (a === 'zout') zoomBy(1.18);
-        else if (a === 'spin') { auto = !auto; b.setAttribute('aria-pressed', auto); }
-        else if (a === 'reset') { yaw = 0; pitch = 0; zoom = 1; auto = false; spinBtn.setAttribute('aria-pressed', false); size(); }
-        else { showLbl = !showLbl; b.setAttribute('aria-pressed', showLbl); }
+        if (a === "zin") zoomBy(0.85);
+        else if (a === "zout") zoomBy(1.18);
+        else if (a === "spin") {
+          auto = !auto;
+          b.setAttribute("aria-pressed", auto);
+        } else if (a === "reset") {
+          yaw = 0;
+          pitch = 0;
+          zoom = 1;
+          auto = false;
+          spinBtn.setAttribute("aria-pressed", false);
+          size();
+        } else {
+          showLbl = !showLbl;
+          b.setAttribute("aria-pressed", showLbl);
+        }
       };
     });
     showEmpty();
@@ -182,23 +562,51 @@
     var last = performance.now() / 1000;
     (function loop() {
       requestAnimationFrame(loop);
-      var t = performance.now() / 1000, dt = Math.min(.1, t - last); last = t; if (!stageEl.clientWidth) return;
-      ctrls.forEach(function (c) { c.tick && c.tick(t, dt); });
-      if (auto && !drag && !still) yaw += .01;
-      stage.rotation.y = yaw + (auto || still || (model && model.custom) ? 0 : Math.sin(t * .4) * .2); stage.rotation.x = pitch;
+      var t = performance.now() / 1000,
+        dt = Math.min(0.1, t - last);
+      last = t;
+      if (!stageEl.clientWidth) return;
+      ctrls.forEach(function (c) {
+        c.tick && c.tick(t, dt);
+      });
+      if (auto && !drag && !still) yaw += 0.01;
+      stage.rotation.y =
+        yaw + (auto || still || (model && model.custom) ? 0 : 0);
+      stage.rotation.x = pitch;
       if (model) {
-        model.tick(t, dt, Pv); stage.updateMatrixWorld(true);
-        var w = stageEl.clientWidth, h = stageEl.clientHeight;
+        model.tick(t, dt, Pv);
+        stage.updateMatrixWorld(true);
+        var w = stageEl.clientWidth,
+          h = stageEl.clientHeight;
         model.labels.forEach(function (l, i) {
-          var s = els[i]; s.hidden = !showLbl;
-          if (showLbl) { var v = model.g.localToWorld(l[1]()).project(cam); s.style.transform = 'translate(' + (v.x + 1) / 2 * w + 'px,' + (1 - v.y) / 2 * h + 'px) translate(8px,-50%)'; }
+          var s = els[i];
+          s.hidden = !showLbl;
+          if (showLbl) {
+            var v = model.g.localToWorld(l[1]()).project(cam);
+            s.style.transform =
+              "translate(" +
+              ((v.x + 1) / 2) * w +
+              "px," +
+              ((1 - v.y) / 2) * h +
+              "px) translate(8px,-50%)";
+          }
         });
       }
-      if (model && model.inset && !ic.hidden) { ictx.setTransform(idpr, 0, 0, idpr, 0, 0); ictx.clearRect(0, 0, IW, IH); model.inset(ictx, IW, IH, Pv); }
+      if (model && model.inset && !ic.hidden) {
+        ictx.setTransform(idpr, 0, 0, idpr, 0, 0);
+        ictx.clearRect(0, 0, IW, IH);
+        model.inset(ictx, IW, IH, Pv);
+      }
       r.render(scene, cam);
     })();
   }
 
   // Called by js/core/router.js once every item file has been loaded
-  P.mountLibraries = function () { P.libraries.filter(function (l) { return l.type === 'viewer'; }).forEach(makeLibrary); };
+  P.mountLibraries = function () {
+    P.libraries
+      .filter(function (l) {
+        return l.type === "viewer";
+      })
+      .forEach(makeLibrary);
+  };
 })();

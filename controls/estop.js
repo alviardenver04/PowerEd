@@ -4,12 +4,10 @@
 // Example:  { type:'estop', label:'EMERGENCY STOP', param:'estop' }
 PowerEd.defineControl('estop', {
   create: function (o, ctx) {
+    if (!document.getElementById('pc-base-style')) { var bs = document.createElement('style'); bs.id = 'pc-base-style'; bs.textContent = '.cbody{--pc-h:44px;--pc-r:12px;--pc-fill:color-mix(in srgb,var(--ink) 4%,transparent);--pc-ring:color-mix(in srgb,var(--accent) 25%,transparent);--pc-tint:color-mix(in srgb,var(--accent) 10%,transparent)}.pc-lbl{display:block;margin:0 0 8px;font-size:14px;font-weight:500;line-height:1.2;color:var(--muted)}.pc-inline{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--pc-h)}.pc-inline .pc-lbl{margin:0}.pc-field{border:1px solid var(--line);border-radius:var(--pc-r);background:var(--pc-fill);transition:border-color .2s,box-shadow .2s}.pc-field:hover{border-color:var(--accent)}.pc-field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--pc-ring)}@media (prefers-reduced-motion:reduce){.cbody *{transition:none!important;animation:none!important}}'; document.head.appendChild(bs); }
     if (!document.getElementById('estop-ctl-style')) {
       var st = document.createElement('style'); st.id = 'estop-ctl-style';
-      st.textContent = '.es{display:grid;gap:6px;margin-top:6px}' +
-        '.es button{font:700 15px/1.2 var(--font-sans,system-ui);letter-spacing:.04em;color:#fff;background:#d12a1f;border:3px solid #7f1710;border-radius:999px;padding:14px 18px;cursor:pointer;box-shadow:0 4px 0 #7f1710;transition:transform .08s,box-shadow .08s,background .15s}' +
-        '.es button:hover{background:#e13a2e}.es button[aria-pressed="true"]{background:#8f1a12;transform:translateY(3px);box-shadow:0 1px 0 #5c0f0a;animation:esblink 1s steps(2) infinite}' +
-        '.es small{color:var(--muted);font-size:12.5px}@keyframes esblink{50%{background:#a8221a}}@media (prefers-reduced-motion:reduce){.es button[aria-pressed="true"]{animation:none}}';
+      st.textContent = '.es{display:grid;gap:8px}.es button{height:calc(var(--pc-h) + 8px);font:700 15px/1.2 var(--font-sans,system-ui);letter-spacing:.06em;color:#fff;background:linear-gradient(#e5392d,#c4231a);border:0;border-radius:var(--pc-r);padding:0 20px;cursor:pointer;box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 22%,transparent),0 6px 16px color-mix(in srgb,#dc2626 35%,transparent);transition:transform .12s,box-shadow .2s,filter .2s}.es button:hover{filter:brightness(1.1)}.es button:active{transform:scale(.98)}.es button[aria-pressed="true"]{background:#8f1a12;box-shadow:0 0 0 3px color-mix(in srgb,#dc2626 55%,transparent),inset 0 3px 8px rgba(0,0,0,.45);animation:esblink 1s ease-in-out infinite}.es small{color:var(--muted);font-size:12.5px;text-align:center}@keyframes esblink{50%{box-shadow:0 0 0 7px color-mix(in srgb,#dc2626 15%,transparent),inset 0 3px 8px rgba(0,0,0,.45)}}';
       document.head.appendChild(st);
     }
     var param = o.param || 'estop', on = false;

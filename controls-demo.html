@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PowerEd controls: all types</title>
+<!-- SAMPLE PAGE. Open it next to index.html (same folder) through a web server or GitHub Pages.
+     It shows every control type exactly as it looks on the site. Nothing here is used by the website itself. -->
+<link rel="stylesheet" href="config/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/library.css">
+<style>
+  body{padding:0 0 60px}
+  .dh{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px clamp(16px,3vw,40px);border-bottom:1px solid var(--line)}
+  .dh h1{font-size:22px;margin:0}.dh p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .dh button{font:inherit;font-size:14px;font-weight:600;padding:0 16px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+  .dh button:hover{border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;padding:24px clamp(16px,3vw,40px);align-items:start}
+  .card{border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,transparent);padding:16px;display:grid;gap:12px}
+  .card h2{margin:0;font-size:15px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .card h2 code{font:500 12px var(--font-mono);color:var(--accent);padding:2px 8px;border:1px solid var(--line);border-radius:6px}
+  .card p{margin:0;color:var(--muted);font-size:13px}
+  .card .val{font:12px var(--font-mono);color:var(--muted);padding-top:10px;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+  .group{grid-column:1/-1;margin:10px 0 -4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<div class="dh"><div><h1>Controls: all types</h1><p>Every control as it looks on the site. Try them. The line under each one shows what it sends to the drawing.</p></div>
+  <button id="theme" type="button">Switch light / dark</button></div>
+<div class="grid" id="grid"></div>
+
+<script>window.PowerEd = window.PowerEd || {};</script>
+<script src="controls/control-registry.js"></script>
+<script src="controls/sweep.js"></script><script src="controls/toggle.js"></script><script src="controls/slider.js"></script>
+<script src="controls/buttons.js"></script><script src="controls/status.js"></script><script src="controls/choice.js"></script>
+<script src="controls/segmented.js"></script><script src="controls/cards.js"></script><script src="controls/switch.js"></script>
+<script src="controls/stepper.js"></script><script src="controls/dial.js"></script><script src="controls/chips.js"></script>
+<script src="controls/meter.js"></script><script src="controls/number.js"></script><script src="controls/select.js"></script>
+<script src="controls/momentary.js"></script><script src="controls/readout.js"></script><script src="controls/lamp.js"></script>
+<script src="controls/estop.js"></script>
+<script>
+(function () {
+  var grid = document.getElementById('grid'), ticks = [], uid = 0;
+  var YN = [{ label: 'Auto', value: 'auto' }, { label: 'Manual', value: 'manual' }];
+  function group(t) { var g = document.createElement('div'); g.className = 'group'; g.textContent = t; grid.append(g); }
+  function demo(opt, note, feed) {
+    var card = document.createElement('section'); card.className = 'card';
+    var h = document.createElement('h2'); h.innerHTML = '<span></span><code></code>'; h.firstChild.textContent = opt.label || opt.title || opt.type; h.lastChild.textContent = opt.type;
+    var line = document.createElement('div'); line.className = 'val'; line.textContent = '...';
+    var outs = {};
+    var ctx = {
+      setPrimary: function (v) { line.textContent = 'set(' + v.toFixed(2) + ')'; },
+      getPrimary: function () { return .5; },
+      setParam: function (n, v) {
+        if (v && typeof v === 'object' && typeof v.render === 'function') { outs[n] = v; line.textContent = 'the drawing calls render(...) on this every frame'; return; }
+        line.textContent = 'setControl(' + JSON.stringify(n) + ', ' + JSON.stringify(v) + ')';
+      }
+    };
+    var c = PowerEd.controlTypes[opt.type].create(opt, ctx, 'u' + (++uid));
+    card.append(h); if (note) { var p = document.createElement('p'); p.textContent = note; card.append(p); }
+    card.append(c.el, line); grid.append(card);
+    if (c.tick) ticks.push(c.tick); if (feed) ticks.push(function (t) { feed(t, outs); });
+  }
+  group('Values and settings');
+  demo({ type: 'sweep', label: 'Pressure applied', start: .35, max: 500, unit: 'mbar' }, 'The main value of an item, with a Play button.');
+  demo({ type: 'slider', label: 'Feed pressure', param: 'feed', min: 0, max: 5, step: .1, start: 3, unit: 'bar', decimals: 1 }, 'Pressure, temperature, flow, level: same control, different settings.');
+  demo({ type: 'dial', label: 'Pump speed', param: 'speed', min: 0, max: 100, start: 60, unit: '%' }, 'Drag the knob, use the wheel or the arrow keys.');
+  demo({ type: 'stepper', label: 'Set point', param: 'sp', min: 0, max: 10, step: .5, start: 4, unit: 'bar', decimals: 1 }, 'Hold - or + to repeat.');
+  demo({ type: 'number', label: 'Tank height', param: 'height', min: 0, max: 20, step: .5, start: 10, unit: 'm' }, 'Type an exact value.');
+  group('Choices');
+  demo({ type: 'segmented', label: 'Configuration', param: 'config', start: 'local', options: [{ label: 'Local', value: 'local' }, { label: 'Transmitter', value: 'tx' }, { label: 'Switch', value: 'sw' }] }, 'Pick one of 2 to 4 short options.');
+  demo({ type: 'choice', label: 'Mode', param: 'mode', start: 'auto', options: YN }, 'Same look as segmented (older name).');
+  demo({ type: 'select', label: 'Fluid', param: 'fluid', start: 'water', options: [{ label: 'Water', value: 'water' }, { label: 'Oil', value: 'oil' }, { label: 'Steam', value: 'steam' }] }, 'A drop-down for many options.');
+  demo({ type: 'cards', label: 'Configuration', param: 'cfg', start: 'local', options: [{ label: 'Local gauge', value: 'local', hint: 'Reads on site only', icon: '\uD83E\uDDED' }, { label: 'With transmitter', value: 'tx', hint: 'Sends a signal to the control room', icon: '\uD83D\uDCE1' }] }, 'Options that need a short explanation.');
+  demo({ type: 'chips', label: 'Fitted extras', param: 'extras', start: ['iso'], options: [{ label: 'Isolation valve', value: 'iso' }, { label: 'Drain', value: 'drain' }, { label: 'Siphon', value: 'siphon' }] }, 'Turn several on at once. Sends a list.');
+  demo({ type: 'switch', label: 'Show flow arrows', param: 'arrows', start: true, hint: 'Shows the flow direction' }, 'On / off with an optional hint.');
+  demo({ type: 'toggle', label: 'Show flow', param: 'flow', start: true }, 'Same look as switch (older name).');
+  group('Actions');
+  demo({ type: 'buttons', buttons: [{ label: 'Start pump', param: 'start', style: 'primary' }, { label: 'Stop', param: 'stop', style: 'danger' }, { label: 'Reset', param: 'reset' }] }, 'One press sends true.');
+  demo({ type: 'momentary', label: '\u25B2 RISE (hold)', param: 'rise' }, 'true while held, false when released.');
+  demo({ type: 'estop', label: 'EMERGENCY STOP', param: 'estop' }, 'Latches. Click again to release.');
+  group('Live readings (driven by the simulation)');
+  demo({ type: 'readout', label: 'Tank level', param: 'level' }, 'One big live value.', function (t, o) { if (o.level) o.level.render((5 + 3 * Math.sin(t * .8)).toFixed(1) + ' m', Math.sin(t * .8) > .7 ? 'warn' : 'ok'); });
+  demo({ type: 'lamp', label: 'Pump running', param: 'run' }, 'An indicator light.', function (t, o) { if (o.run) o.run.render(Math.sin(t * .6) > -.3 ? 'ok' : 'bad', Math.sin(t * .6) > -.3 ? 'RUN' : 'TRIP'); });
+  demo({ type: 'meter', label: 'Line pressure', param: 'p', min: 0, max: 10 }, 'A gauge arc.', function (t, o) { var p = 5 + 4.5 * Math.sin(t * .7); if (o.p) o.p.render(p, p.toFixed(1) + ' bar', p > 8 ? 'bad' : p > 6.5 ? 'warn' : 'ok'); });
+  demo({ type: 'status', title: 'Live readings', param: 'st' }, 'A list of readings with state dots.', function (t, o) {
+    var p = 5 + 4.5 * Math.sin(t * .7);
+    if (o.st) o.st.render([{ head: true, label: 'Pump' }, { label: 'Discharge pressure', value: p.toFixed(1) + ' bar', state: p > 8 ? 'bad' : 'ok' }, { label: 'Motor', value: 'RUNNING', state: 'ok' }, { head: true, label: 'Alarms' }, { label: 'High pressure', value: p > 8 ? 'ACTIVE' : 'clear', state: p > 8 ? 'bad' : 'off' }]);
+  });
+  var t0 = performance.now();
+  (function loop(now) { var t = (now - t0) / 1000; ticks.forEach(function (f) { f(t, .016); }); requestAnimationFrame(loop); })(t0);
+  document.getElementById('theme').onclick = function () { var d = document.documentElement; d.dataset.theme = d.dataset.theme === 'light' ? 'dark' : 'light'; };
+})();
+</script>
+</body>
+</html>

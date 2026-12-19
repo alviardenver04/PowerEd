@@ -24,10 +24,10 @@ PowerEd.libraries = [
     blurb: 'Gate, globe, check and control valves, and how each one controls flow.',
     search: 'Search valves', root: 'Valves', noun: 'a valve', kind: 'valve', plural: 'valves' },
 
-  { id: 'simulator', name: 'Operations Simulator', icon: 'workflow', type: 'viewer', footer: 'explore',
+  /*{ id: 'simulator', name: 'Operations Simulator', icon: 'workflow', type: 'viewer', footer: 'explore',
   blurb: 'Simulate how instruments, valves and equipment work together when a limit is reached or an event occurs.',
   search: 'Search simulators', root: 'Operations Simulator', noun: 'a simulator', kind: 'simulator', plural: 'simulators',
-  emptyHelp: 'Choose a simulator from the list, then operate its controls and watch how the connected equipment responds.' },
+  emptyHelp: 'Choose a simulator from the list, then operate its controls and watch how the connected equipment responds.' },*/
 
   { id: 'quiz', name: 'Quiz', icon: 'trophy', type: 'soon', footer: 'learn',
     blurb: 'A random quiz game that tests what you have learned.',

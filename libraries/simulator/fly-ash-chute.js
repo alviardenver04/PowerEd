@@ -371,7 +371,6 @@
       '<li><b>Backup switches.</b> Use the Fail switches to break a limit. Going up, the nut then pushes the over-travel switch, which cuts the motor. Going down, the chute lands on the truck, the cables go slack, the weight bar drops onto the slack-rope switch and FALL is blocked. RISE still works.</li>' +
       '<li><b>Emergency stop.</b> It cuts the motor and locks RISE and FALL until it is released.</li></ol>' +
       '<p>The small dots on the cables show which way the cable is moving. The model is simplified, so check the real machine and its drawings before working on one.</p>',
-    autoRotate: false,                                      // no automatic turning of the view (if the viewer supports this flag)
     build: build
   });
 })();
