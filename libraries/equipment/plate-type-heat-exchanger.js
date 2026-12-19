@@ -1,22 +1,19 @@
+// Equipment: plate type heat exchanger (counterflow).
 (function () {
-  const {
-    H,
-    Z,
-    V,
-    C,
-    X,
-    B,
-    T,
-    cyan,
-    sky,
-    steel,
-    ink,
-    ghost,
-    add,
-    segs,
-    dots,
-    hash,
-  } = PowerEd.kit;
+  const { H, Z, V, C, X, B, T, cyan, sky, steel, ink, ghost, add, segs, dots, hash } =
+    PowerEd.kit;
+
+  // Same temperature palette as the shell and tube heat exchanger.
+  const COLD = new THREE.Color("#2f8cff"),
+    WARM = new THREE.Color("#ffc21a"),
+    HOT = new THREE.Color("#ff3b2f");
+  const temp = (c, t) =>
+    t < 0.5
+      ? c.copy(COLD).lerp(WARM, t * 2)
+      : c.copy(WARM).lerp(HOT, t * 2 - 1);
+  const clip = (v) => Math.max(0, Math.min(1, v));
+  const smooth = (x) => x * x * (3 - 2 * x);
+
   const NP = 13,
     NC = NP - 1;
   const X0 = -6;
@@ -27,17 +24,14 @@
   const XN = -13;
   const CL = 12;
   const PER = 14;
-  const PI2 = Math.PI * 2;
   const PORTS = [
     { sy: 1, sz: -1, hot: true },
     { sy: -1, sz: -1, hot: true },
     { sy: -1, sz: 1, hot: false },
     { sy: 1, sz: 1, hot: false },
   ];
-  const COLD = sky.clone(),
-    HOT = new THREE.Color("#ff7a45");
-  const temp = (out, t) => out.copy(COLD).lerp(HOT, t);
-  const smooth = (x) => x * x * (3 - 2 * x);
+
+  // How much of the temperature difference is handed over (p = 0 slow, 1 fast).
   const handover = (p) => 0.8 - 0.45 * p;
 
   function build() {
@@ -45,8 +39,43 @@
     g.rotation.y = 0.75;
     g.position.set(-2, -0.5, 0);
 
+    // Fixed frame plate with an opening for each connection.
+    function framePlate() {
+      const s = new THREE.Shape();
+      s.moveTo(-4.5, -9);
+      s.lineTo(4.5, -9);
+      s.lineTo(4.5, 9);
+      s.lineTo(-4.5, 9);
+      s.closePath();
+      for (const k of PORTS)
+        s.holes.push(
+          new THREE.Path().absarc(k.sz * PZ, k.sy * PY, 1, 0, 2 * Math.PI, true),
+        );
+      return new THREE.ExtrudeGeometry(s, {
+        depth: 1.2,
+        bevelEnabled: false,
+        curveSegments: 24,
+      })
+        .translate(0, 0, -0.6)
+        .rotateY(H);
+    }
+
+    // Ring-shaped flange: the middle is open so the water can enter.
+    function flange() {
+      const s = new THREE.Shape();
+      s.absarc(0, 0, 1.7, 0, 2 * Math.PI, false);
+      s.holes.push(new THREE.Path().absarc(0, 0, 1, 0, 2 * Math.PI, true));
+      return new THREE.ExtrudeGeometry(s, {
+        depth: 0.5,
+        bevelEnabled: false,
+        curveSegments: 24,
+      })
+        .translate(0, 0, -0.25)
+        .rotateY(H);
+    }
+
     // Frame
-    add(g, B(1.2, 18, 9), [-7.6, 0, 0], Z, steel);
+    add(g, framePlate(), [-7.6, 0, 0], Z, steel);
     add(g, B(1.2, 18, 9), [7.6, 0, 0], Z, steel);
     add(g, B(31, 0.8, 9.6), [3.9, -10.2, 0], Z, steel);
     add(g, B(1.6, 0.8, 6), [-7.6, -9.4, 0], Z, steel);
@@ -116,8 +145,22 @@
         color: k.hot ? HOT : COLD,
       });
 
-      add(g, X(1, 1, 4.4, 24), [-10.4, y, z], Z, cyan, ghost);
-      add(g, X(1.7, 1.7, 0.5, 24), [-12.4, y, z], Z, sky);
+      // Open-ended pipe running through the fixed frame plate.
+      add(
+        g,
+        new THREE.CylinderGeometry(1, 1, 5.6, 24, 1, true).rotateZ(H),
+        [-9.8, y, z],
+        Z,
+        cyan,
+        new THREE.MeshBasicMaterial({
+          color: cyan,
+          transparent: true,
+          opacity: 0.2,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      add(g, flange(), [-12.4, y, z], Z, sky);
 
       for (let j = 0; j < 4; j++) {
         const a = j * H + H / 2;
@@ -137,37 +180,63 @@
       sensors.push(mat);
     }
 
-    // Water particles
+    // Gaskets: around every connection, the gaps that are NOT fed by that
+    // water are sealed by a short tube so the channel runs straight through.
+    // The fed gaps are left open, which is how the water gets in and out.
+    for (const k of PORTS) {
+      for (let gap = 0; gap < NC; gap++) {
+        if ((gap % 2 === 0) === k.hot) continue;
+        add(
+          g,
+          new THREE.CylinderGeometry(1, 1, 0.9, 20, 1, true).rotateZ(H),
+          [X0 + gap + 0.5, k.sy * PY, k.sz * PZ],
+          Z,
+          steel,
+          new THREE.MeshBasicMaterial({
+            color: steel,
+            transparent: true,
+            opacity: 0.4,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
+      }
+    }
+
+    // Water droplets, drawn the same way as in the shell and tube exchanger.
+    function drop(size) {
+      const m = new THREE.MeshBasicMaterial();
+      const o = add(g, new THREE.SphereGeometry(size, 10, 8), Z, Z, ink, m);
+      o.children[0].visible = false;
+      return { o, m };
+    }
+
     const N = NC * PER;
     const drops = [];
-    const water = dots(g, N, ink);
-    const colours = new Float32Array(N * 3);
-    const tint = new THREE.Color();
-
-    water.geo.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-    water.m.vertexColors = true;
-    water.m.color.setRGB(1, 1, 1);
-    water.m.size = 0.8;
-
-    let flowMeter = null;
-
     for (let i = 0; i < N; i++) {
       const gap = Math.floor(i / PER);
       const xc = X0 + gap + 0.5;
       const lead = xc - XN;
       const length = 2 * lead + CL;
+      const hot = gap % 2 === 0;
 
-      drops.push({
-        hot: gap % 2 === 0,
-        xc,
-        lead,
-        length,
-        lane: hash(i, 1) * 2 - 1,
-        xo: (hash(i, 2) - 0.5) * 0.5,
-        speed: 0.8 + 0.4 * hash(i, 3),
-        d: hash(i, 4) * length,
-      });
+      drops.push(
+        Object.assign(drop(hot ? 0.3 : 0.23), {
+          hot,
+          xc,
+          lead,
+          length,
+          lane: hash(i, 1) * 2 - 1,
+          xo: (hash(i, 2) - 0.5) * 0.5,
+          speed: 0.8 + 0.4 * hash(i, 3),
+          d: hash(i, 4) * length,
+        }),
+      );
     }
+
+    let flowRate = 1,
+      lastT,
+      clock = 0;
 
     function gauges(p) {
       const e = handover(p);
@@ -199,13 +268,18 @@
           y = yIn;
           z = zPort;
         } else if (q.d < q.lead + CL) {
+          // Inside the gap the water fans out from the inlet corner, flows
+          // down across the whole plate in a zig-zag set by the corrugations
+          // (opposite directions on the hot and cold sides), then gathers
+          // again at the outlet corner on the same side.
           const u = (q.d - q.lead) / CL;
-          x = q.xc + q.xo;
+          const env = Math.pow(Math.sin(Math.PI * u), 0.6);
+          x = q.xc + q.xo * env;
           y = yIn + (yOut - yIn) * u;
           z =
             zPort +
-            (q.lane * 3 - zPort) * Math.pow(Math.sin(Math.PI * u), 0.6) +
-            0.2 * Math.sin(u * 30 + i);
+            (q.lane * 3 - zPort) * env +
+            0.35 * env * (q.hot ? 1 : -1) * Math.sin(u * 28 + q.lane * 5);
           s = smooth(u);
         } else {
           x = q.xc - (q.d - q.lead - CL);
@@ -214,42 +288,39 @@
           s = 1;
         }
 
-        water.a[3 * i] = x;
-        water.a[3 * i + 1] = y;
-        water.a[3 * i + 2] = z;
-
-        temp(tint, q.hot ? 1 - e * s : e * s);
-
-        colours[3 * i] = tint.r;
-        colours[3 * i + 1] = tint.g;
-        colours[3 * i + 2] = tint.b;
+        q.o.position.set(x, y, z);
+        temp(q.m.color, q.hot ? 1 - e * s : e * s);
       }
-
-      water.geo.attributes.position.needsUpdate = true;
-      water.geo.attributes.color.needsUpdate = true;
     }
 
-    function set(p) {
-      gauges(p);
+    // The slider runs 0.5x to 2x; the animation maths uses 0 to 1.
+    function norm() {
+      return clip((flowRate - 0.5) / 1.5);
     }
 
-    function setControl(name, v) {
-      if (name === "showFlow") water.m.visible = v;
-      else if (name === "flowMeter") flowMeter = v;
+    function setControl(param, value) {
+      if (param === "flowRate") {
+        const n = Number(value);
+        if (Number.isFinite(n)) flowRate = Math.max(0.5, Math.min(2, n));
+      }
     }
 
-    function tick(t, dt, p) {
+    function step(dt) {
+      const p = norm();
+      clock += dt;
       flow(dt, p);
       gauges(p);
-
-      if (flowMeter) {
-        const rate = Math.round(p * 100);
-        flowMeter.render(rate, rate + " %", p < 0.2 ? "warn" : "ok");
-      }
     }
 
-    set(0.6);
-    tick(0, 0, 0.6);
+    // The viewer calls tick(t) with absolute time in seconds.
+    function tick(t) {
+      const dt =
+        lastT === undefined ? 0 : Math.min(0.1, Math.max(0, t - lastT));
+      lastT = t;
+      step(dt);
+    }
+
+    step(0);
 
     return {
       g,
@@ -259,6 +330,7 @@
         ["2. Hot water out (cooled)", () => V(-13, -7.2, -2.4)],
         ["3. Cold water in", () => V(-13, -7.2, 2.4)],
         ["4. Cold water out (warmed)", () => V(-13, 7.2, 2.4)],
+        ["Temperature sensor", () => V(-9.6, 8, -2.4)],
         ["Fixed frame plate", () => V(-7.6, 9.2, 4.5)],
         ["Plate pack (corrugated plates)", () => V(0, 7.4, 3.8)],
         ["Pressure plate (movable)", () => V(7.6, 9.2, 4.5)],
@@ -268,7 +340,7 @@
         ["Support column", () => V(15.4, 10.8, 0)],
         ["Baseplate", () => V(8, -10.6, 4.8)],
       ],
-      set,
+      set() {},
       setControl,
       tick,
     };
@@ -280,29 +352,20 @@
     title: "Plate Type Heat exchanger",
     controls: [
       {
-        type: "sweep",
+        type: "slider",
+        param: "flowRate",
         label: "Flow rate",
-        start: 0.6,
-        read: (p) => Math.round(p * 100) + " %",
-      },
-      {
-        type: "switch",
-        label: "Show water flow",
-        param: "showFlow",
-        start: true,
-        hint: "Show or hide the moving water particles.",
-      },
-      {
-        type: "meter",
-        label: "Flow rate",
-        param: "flowMeter",
-        min: 0,
-        max: 100,
+        min: 0.5,
+        max: 2,
+        step: 0.1,
+        start: 1,
+        unit: "x",
+        decimals: 1,
       },
     ],
     principle:
-      "A plate heat exchanger transfers heat from hot water to cold water without mixing the two streams. Thin corrugated metal plates are compressed together in a frame. Gaskets direct hot and cold water through alternate gaps. Heat passes through the plates, cooling the hot water and warming the cold water. The corrugations increase the heat-transfer area and promote turbulence.",
-    more: "<h4>Reading the colours</h4><p><b>Orange is hot, blue is cold.</b> The droplets change colour as they exchange heat. The four small boxes on the connections show the temperature of the water entering and leaving the exchanger.</p><h4>Follow the hot water</h4><ol><li><b>Hot in.</b> Hot water enters through the upper connection of the fixed frame plate.</li><li><b>Into the gaps.</b> Gaskets direct it into alternate gaps between the plates.</li><li><b>Across the plates.</b> Water flows downward and transfers heat through the metal plates.</li><li><b>Hot out.</b> The cooled water collects at the lower connection and exits the exchanger.</li></ol><p>The cold water enters at the bottom on the opposite side and flows upward through alternate gaps. It absorbs heat and leaves warmer. The two streams move in opposite directions, which is called counter-flow.</p><h4>What the slider does</h4><p>A higher flow rate moves water through the exchanger faster. Each droplet spends less time exchanging heat, so the outlet temperature stays closer to the inlet temperature. At lower flow rates, the water has more time to exchange heat. The animation is intentionally slower than real operation.</p><h4>Controls</h4><p>Use the flow-rate sweep to change the water flow speed. The live meter displays the selected flow rate. Turn off Show Water Flow to hide the moving particles while keeping the temperature-colour indication.</p>",
-    build,
+      "A plate heat exchanger transfers heat between two fluids without allowing them to mix. Thin corrugated metal plates are pressed together in a frame, and gaskets send the hot and cold water through alternate gaps between the plates. Heat passes through the plates from the hotter water to the colder water. In this model, the two fluids flow in opposite directions.",
+    more: "<p>The hot water enters through the upper connection and runs along the port channel through the plate pack. Gaskets seal the channel in every other gap, so the hot water is pushed into the open gaps, flows down across the plates and leaves through the lower connection on the same side. At the same time, the cold water enters through the lower connection on the opposite side and flows upward through the gaps in between. As the fluids pass each other, heat transfers through the plates. The hot water loses heat while the cold water gains heat, and they leave through separate outlets.</p><p>The corrugations on the plates increase the heat-transfer area and make the water turbulent, which improves heat transfer. Increasing the flow rate moves the water through the exchanger faster, so it spends less time exchanging heat and the outlet temperatures stay closer to the inlet temperatures. At a lower flow rate the water has more time to exchange heat.</p>",
+    build: build,
   });
 })();

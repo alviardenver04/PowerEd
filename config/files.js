@@ -40,6 +40,7 @@ PowerEd.files = {
     'libraries/equipment/plate-type-heat-exchanger.js',
     'libraries/equipment/rotary-air-preheater.js',
     'libraries/equipment/shell-and-tube-heat-exchanger.js',
+    'libraries/equipment/self-induce-spray-wet-dust-collector.js',
     'libraries/equipment/condenser.js',
     'libraries/equipment/screw.js',
     'libraries/valves/butterfly-valve.js',
