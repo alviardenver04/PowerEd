@@ -1,6 +1,6 @@
 // QUIZ ENGINE (structure ready, not shown on the website yet).
 // The quiz feature is split into separate files so each part can be edited alone:
-//   quiz/categories.js                 the topics (Pumps, Valves, ...)
+//   quiz/categories.js                 the topics (Equipments, Instruments, Valves)
 //   quiz/questions/*.js                the questions. One file per topic is a good habit.
 //   quiz/question-types/*.js           HOW a question is shown and checked (multiple choice, true/false, ...)
 //   quiz/quizzes.js                    which questions/categories make up each quiz

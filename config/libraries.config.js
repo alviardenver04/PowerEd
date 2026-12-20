@@ -29,7 +29,7 @@ PowerEd.libraries = [
   search: 'Search simulators', root: 'Operations Simulator', noun: 'a simulator', kind: 'simulator', plural: 'simulators',
   emptyHelp: 'Choose a simulator from the list, then operate its controls and watch how the connected equipment responds.' },*/
 
-  { id: 'quiz', name: 'Quiz', icon: 'trophy', type: 'soon', footer: 'learn',
+  { id: 'quiz', name: 'Quiz', icon: 'trophy', type: 'custom', footer: 'learn',
     blurb: 'A random quiz game that tests what you have learned.',
     soonText: 'A random quiz game will go here to test what you have learned.' }
 ];
