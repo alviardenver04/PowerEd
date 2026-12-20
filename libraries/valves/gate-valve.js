@@ -188,11 +188,7 @@
         ['Stem', () => V(0, 12.9, .45)],
         ['Handwheel', () => V(3.4, hwY, 0)]
       ],
-      set(p) {
-        target = p >= .5 ? 1 : 0;
-        open = target;
-        applyPose();
-      },
+      set() {},
       setControl(name, value) {
         if (name === 'open') target = value ? 1 : 0;
       },
@@ -220,7 +216,7 @@
     title: 'Gate valve',
     principle: 'A gate valve works like a sliding door inside the pipe. Turning the handwheel rotates the threaded stem through the yoke and stuffing box, lifting a flat metal disc straight up out of the flow path. When fully open, water passes straight through with almost no resistance; when fully closed, the disc presses tightly between the two seat rings to shut the flow off.',
     controls: [
-      { type: 'toggle', label: 'Valve open', param: 'open', start: true }
+      { type: 'switch', label: 'Valve open', param: 'open', start: true }
     ],
     build: build
   });

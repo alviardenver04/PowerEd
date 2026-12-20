@@ -276,14 +276,14 @@
         ['Flange', () => V(-3.4, -3.1, 2.8)],
         ['Pipe', () => V(-7.2, 0, Rb)]
       ],
-      set(p) {
-        open = p;
-        turnGroup.rotation.y = p * Math.PI * 5;
-        updateDiaphragm();
-      },
+      set() {},
       setControl(name, value) {
-        if (name === 'weir') {
-          isWeir = !!value;
+        if (name === 'opening') {
+          open = value / 100;
+          turnGroup.rotation.y = open * Math.PI * 5;
+          updateDiaphragm();
+        } else if (name === 'body') {
+          isWeir = value === 'weir';
           updateDiaphragm();
         }
       },
@@ -306,8 +306,9 @@
     title: 'Diaphragm valve',
     principle: 'A diaphragm valve controls flow by pushing a flexible rubber or PTFE membrane down into the flow path with a metal compressor. Because the diaphragm seals the bonnet off completely, the fluid never touches the stem or moving parts, making it ideal for corrosive, sanitary, or slurry lines. Toggle between the weir type—where the diaphragm only travels a short distance onto a raised ridge—and the non-weir (straight-through) type, where the diaphragm flexes all the way to the flat pipe floor.',
     controls: [
-      { type: 'sweep', label: 'Valve opening', start: .5, read: p => Math.round(p * 100) + '% open' },
-      { type: 'toggle', label: 'Weir body', param: 'weir', start: true }
+      { type: 'segmented', label: 'Body type', param: 'body', start: 'weir',
+        options: [{ label: 'Weir', value: 'weir' }, { label: 'Straight-through', value: 'straight' }] },
+      { type: 'slider', label: 'Valve opening', param: 'opening', min: 0, max: 100, step: 1, start: 50, unit: '%', decimals: 0 },
     ],
     build: build
   });

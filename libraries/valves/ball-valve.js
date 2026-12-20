@@ -14,8 +14,10 @@
     const Rbore = 2.05;
     const boreHalf = Math.sqrt(Rball * Rball - Rbore * Rbore);
     const thetaMax = Math.acos(Rbore / Rball);
-    let al = H * .5;
+    let al = H;
+    let target = H;
     let fq = 0;
+    dg.rotation.y = al;
 
     const thin = new THREE.MeshBasicMaterial({ color: col('--surface'), transparent: true, opacity: .12, depthWrite: false });
     const ballMat = new THREE.MeshBasicMaterial({ color: volt, transparent: true, opacity: .82, side: THREE.DoubleSide });
@@ -164,11 +166,16 @@
         ['Lever handle', () => V(Math.sin(al) * 6.2, 7.6, Math.cos(al) * 6.2)],
         ['Pipe', () => V(-7.2, 0, Rb)]
       ],
-      set(p) {
-        al = p * H;
-        dg.rotation.y = al;
+      set() {},
+      setControl(name, value) {
+        if (name === 'open') target = value ? H : 0;
       },
       tick(t, dt) {
+        if (al !== target) {
+          const step = dt * H * 1.6;
+          al = al < target ? Math.min(target, al + step) : Math.max(target, al - step);
+          dg.rotation.y = al;
+        }
         fq = Math.pow(Math.sin(al), .8);
         ph += dt * fq * .22;
         for (let i = 0; i < N; i++) {
@@ -187,7 +194,7 @@
     title: 'Ball valve',
     principle: 'A ball valve uses a hollow, perforated sphere held tightly between two soft seat rings inside the body. Turning the lever a quarter turn rotates the ball so its hole lines up with the pipe for straight-through flow, or turns it sideways so the solid wall of the ball seals the pipe shut. Like a butterfly valve, the lever shows the valve position at a glance: in line with the pipe means open, across the pipe means closed.',
     controls: [
-      { type: 'sweep', label: 'Valve opening', start: .5, read: p => Math.round(p * 90) + '\u00b0 open' }
+      { type: 'switch', label: 'Valve open', param: 'open', start: true}
     ],
     build: build
   });

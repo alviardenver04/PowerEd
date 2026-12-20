@@ -655,3 +655,14 @@ header .wrap {
 .rowlist > button {
   margin-bottom: 4px;
 }
+
+/* Controls panel: even spacing */
+.ctrl > .cbody {
+  gap: 24px;
+}
+.ctrl .cbody .cbody {
+  gap: 10px;
+}
+.ctrl .cbody .cbody > * {
+  margin: 0;
+}

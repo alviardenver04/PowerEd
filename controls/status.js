@@ -14,13 +14,13 @@
   function css() {
     if (document.getElementById('pc-status-style')) return;
     var s = document.createElement('style'); s.id = 'pc-status-style';
-    s.textContent = '.pc-st-t{margin:0 0 8px;font-size:14px;font-weight:500;line-height:1.2;color:var(--muted)}.pc-stat{display:grid;padding:6px 16px 10px;border-radius:var(--pc-r);border:1px solid var(--line);background:var(--pc-fill);font-size:14px}.pc-stat .h{margin-top:10px;padding-bottom:4px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}.pc-stat .h:first-child{margin-top:4px}.pc-stat .r{--c:#8b97a8;display:flex;align-items:center;gap:10px;padding:6px 0}.pc-stat .r i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);transition:background .25s,box-shadow .25s}.pc-stat .r.ok{--c:#16a34a}.pc-stat .r.warn{--c:#f5a524}.pc-stat .r.bad{--c:#dc2626}.pc-stat .r.ok i,.pc-stat .r.warn i,.pc-stat .r.bad i{box-shadow:0 0 8px var(--c)}.pc-stat .r span{color:var(--muted)}.pc-stat .r b{margin-left:auto;font:500 13px/1.3 var(--font-mono);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.pc-stat .r.bad b{color:#dc2626}';
+    s.textContent = '.pc-st-t{margin:0;font-size:14px;font-weight:500;line-height:1.2;color:var(--muted)}.pc-stat{display:grid;padding:6px 16px 10px;border-radius:var(--pc-r);border:1px solid var(--line);background:var(--pc-fill);font-size:14px}.pc-stat .h{margin-top:10px;padding-bottom:4px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}.pc-stat .h:first-child{margin-top:4px}.pc-stat .r{--c:#8b97a8;display:flex;align-items:center;gap:10px;padding:6px 0}.pc-stat .r i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);transition:background .25s,box-shadow .25s}.pc-stat .r.ok{--c:#16a34a}.pc-stat .r.warn{--c:#f5a524}.pc-stat .r.bad{--c:#dc2626}.pc-stat .r.ok i,.pc-stat .r.warn i,.pc-stat .r.bad i{box-shadow:0 0 8px var(--c)}.pc-stat .r span{color:var(--muted)}.pc-stat .r b{margin-left:auto;font:500 13px/1.3 var(--font-mono);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.pc-stat .r.bad b{color:#dc2626}';
     document.head.appendChild(s);
   }
   PowerEd.defineControl('status', {
     create: function (o, ctx) {
       baseCss(); css();
-      var el = document.createElement('div'); el.className = 'cbody';
+      var el = document.createElement('div'); el.className = 'cbody'; el.style.gap = '8px';
       el.innerHTML = (o.title ? '<div class="pc-st-t"></div>' : '') + '<div class="pc-stat" role="status" aria-live="off"></div>';
       if (o.title) el.querySelector('.pc-st-t').textContent = o.title;
       var box = el.querySelector('.pc-stat'), rowsEls = [], lastKey = '';

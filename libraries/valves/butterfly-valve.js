@@ -29,12 +29,13 @@ function butterfly(){const g=new THREE.Group(),dg=new THREE.Group(),D=Math.PI/18
  const pos=(s,o)=>{const x=-11+22*s,zb=Math.sqrt(Math.max(0,Rd*Rd-o.y*o.y))*Math.cos(al),wb=Math.sqrt(Math.max(0,Rb*Rb-o.y*o.y));let z=o.z;
   if(Math.abs(z)<zb+.15){const w=Math.exp(-x*x/5)*Math.min(1,fq*4),a=Math.abs(z);z=(z<0?-1:1)*(a+((zb+wb)/2-a)*w)}return[x,o.y,z]};
  return{g,fit:1.1,labels:[['Disc',()=>V(0,-1.6,0)],['Stem',()=>V(0,3.9,1.2)],['Lever handle',()=>V(Math.sin(al)*5.6,8.1,Math.cos(al)*5.6)],['Position plate',()=>V(3.3,7.2,3.3)],['Valve body',()=>V(-1.1,-4.6,2)],['Flange bolts',()=>V(0,-1.9,4.6)],['Pipe',()=>V(-7,0,3.5)]],
- set(p){al=p*H;dg.rotation.y=al;},
+ set(){},
+ setControl(name,v){if(name==='opening'){al=v/90*H;dg.rotation.y=al}},
  tick(t,dt,p){fq=Math.sqrt(1-Math.cos(al));ph+=dt*fq*.22;for(let i=0;i<N;i++)fl.a.set(pos((ph+i/N)%1,pr[i]),i*3);fl.geo.attributes.position.needsUpdate=true;fl.m.opacity=.35+.65*fq;wD.material.opacity=.04+.18*fq}}}
 
 
 PowerEd.addItem('valves',{id:'butterfly',name:'Butterfly valve',title:'Butterfly valve',
- controls:[{type:'sweep',label:'Valve opening',start:.5,read:p=>Math.round(p*90)+'\u00b0 open'}],
+ controls:[{type:'slider',label:'Valve opening',param:'opening',min:0,max:90,step:1,start:45,unit:'\u00b0',decimals:0}],
  principle:'A flat disc sits in the pipe on a stem. A quarter turn of the stem swings the disc from across the flow (closed) to along the flow (open). The lever always lies in line with the disc, so the position can be read from outside. The valve is short, light and cheap for its size, which is why it is common on large water and cooling lines.',
  build:butterfly});
 })();
