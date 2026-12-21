@@ -87,7 +87,7 @@ PowerEd.files = {
     "libraries/quiz/quiz-engine.js",
     "libraries/quiz/question-types/multiple-choice.js",
     "libraries/quiz/categories.js",
-    "libraries/quiz/questions/_example-questions.js",
+    "libraries/quiz/questions/question-bank.js",
     "libraries/quiz/quizzes.js",
     "libraries/quiz/quiz-page.js",
   ],
