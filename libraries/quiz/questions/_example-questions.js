@@ -123,8 +123,8 @@ explanation: 'The controller sends a signal and the actuator positions the valve
 { id: 'valve-7', category: 'valves', type: 'multiple-choice',
 text: 'What is the purpose of a drain valve on a steam line?',
 options: ['Increase steam pressure', 'Measure steam flow', 'Heat the steam', 'Remove condensed water from the line'], answer: 3,
-explanation: 'Draining condensate prevents water hammer and protects the turbine from water damage.' }
-]);{ id: 'valve-8', category: 'valves', type: 'multiple-choice',
+explanation: 'Draining condensate prevents water hammer and protects the turbine from water damage.' },
+{ id: 'valve-8', category: 'valves', type: 'multiple-choice',
   text: 'How far does a ball valve handle turn to go from fully open to fully closed?',
   options: ['90 degrees (a quarter turn)', '180 degrees (a half turn)', '360 degrees (one full turn)', 'Multiple full turns'], answer: 0,
   explanation: 'Ball valves are quarter-turn valves, making them fast and easy to open or shut off.' },
@@ -144,3 +144,4 @@ explanation: 'Draining condensate prevents water hammer and protects the turbine
   text: 'What does it mean when a pneumatic control valve is "fail-closed" (FC)?',
   options: ['It automatically closes if air supply or control power is lost', 'It cannot be opened manually', 'It stays in its last position during a power loss', 'It opens fully when pressure gets too high'], answer: 0,
   explanation: 'A spring pushes the valve shut if instrument air fails, putting the process into a safe state.' }
+]);
