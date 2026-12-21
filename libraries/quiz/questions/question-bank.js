@@ -238,8 +238,7 @@ explanation: 'The packing is compressed around the stem to create a seal while s
 { id: 'valve-20', category: 'valves', type: 'multiple-choice',
 text: 'Why is a vent valve installed at a high point of a pipeline?',
 options: ['To release trapped air when filling or starting up', 'To drain sludge', 'To increase flow', 'To lower temperature'], answer: 0,
-explanation: 'Air collects at high points; venting it prevents air pockets, noise, and poor flow.' }
-]);
+explanation: 'Air collects at high points; venting it prevents air pockets, noise, and poor flow.' },
 { id: 'equip-21', category: 'equipments', type: 'multiple-choice',
 text: 'What is the hotwell in a condenser?',
 options: ['A tank that collects the condensed water at the bottom', 'A heater for the combustion air', 'A valve for relieving pressure', 'A pipe that carries flue gas'], answer: 0,
@@ -475,4 +474,5 @@ explanation: 'Breaking the vacuum helps the turbine slow down and stops the shaf
 { id: 'valve-40', category: 'valves', type: 'multiple-choice',
 text: 'What does the turbine emergency stop (trip) valve do?',
 options: ['Slowly adjusts steam flow', 'Quickly shuts off steam to the turbine in an emergency', 'Drains the casing', 'Feeds the boiler'], answer: 1,
-explanation: 'On a trip signal it closes rapidly to stop steam from reaching the turbine.' },
+explanation: 'On a trip signal it closes rapidly to stop steam from reaching the turbine.' }
+]);
