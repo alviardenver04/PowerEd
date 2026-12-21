@@ -1,17 +1,24 @@
 // QUIZ PAGE: the screen visitors see. Same two-panel layout as the library pages:
 // setup panel on the left, a big panel on the right.
-// Screens: intro -> questions (one at a time, instant feedback) -> results (review of what you missed).
+// Screens: menu -> run (one question at a time, HUD with lives / streak / XP) -> results (rank + review).
+// Every control lives in exactly one place:
+//   menu screen   topics (the plant loop) and the single Start button
+//   setup panel   run length and game mode (hidden while a run is live)
+//   run screen    answers, plus one quit button
+//   results       Play again / Retry missed / Menu
 // It uses the question bank in quiz/questions/*.js, the topics in categories.js and the question types in question-types/.
-// Nothing is stored on a server. The visitor's own browser only remembers the last quiz setup.
+// Nothing is stored on a server. The visitor's own browser only remembers the last setup and the best XP.
 //
-// Responsive: sizes follow the width of the quiz panel itself (container units), so text and answer
-// cards grow on big screens and shrink on small ones.
-//   wide panel   -> answers in two columns (A B / C D)
-//   narrow panel -> answers in one column
-//   small screen -> the setup panel folds away while a quiz is running (button "Setup" brings it back)
+// Game rules
+//   Practice  instant feedback, no lives
+//   Survival  3 lives, each miss costs one, zero lives ends the run
+//   Exam      no feedback until the end
+//   XP        100 per correct answer + 20 per streak step (streak bonus caps at +100)
 (function () {
   var Q = PowerEd.quiz;
   var KEY_CFG = 'powered-quiz-settings';
+  var KEY_BEST = 'powered-quiz-best';
+  var MODE_IDS = ['practice', 'survival', 'exam'];
 
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -40,10 +47,8 @@
 .qz-sub{margin:8px 0 0;color:var(--muted);font-size:clamp(14.5px,1.7cqw,18px);line-height:1.5}
 
 /* ===== setup panel ===== */
-.qz-sidehead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 16px}
+.qz-sidehead{margin:6px 0 16px}
 .qz-sidehead h3{margin:0;font-size:18px}
-.qz-tog{display:none;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:600 13px var(--font-sans);cursor:pointer}
-.qz-tog svg{width:16px;height:16px}
 .qz-cfg{display:grid;gap:20px}
 .qz-lbrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
 .qz-lb{display:block;font-size:14px;font-weight:500;color:var(--muted)}
@@ -52,6 +57,7 @@
 .qz-seg button{border:0;border-radius:8px;background:none;color:var(--muted);font:600 14px var(--font-sans);cursor:pointer;transition:all .2s}
 .qz-seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
 .qz-seg button:not([aria-pressed=true]):hover{color:var(--ink)}
+.qz-intro .qz-note{margin-top:-14px}
 .qz-note{font-size:13.5px;color:var(--muted);line-height:1.5}.qz-note:empty{display:none}
 
 /* ===== buttons ===== */
@@ -91,12 +97,11 @@
 @keyframes qzbeat{70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
 
 /* ===== question screen: question on top, answers fill the rest ===== */
-.qz-top{display:flex;align-items:center;gap:14px}
+.qz-top{display:flex;align-items:center;gap:16px}
 .qz-count{font:600 14px var(--font-mono);color:var(--muted);white-space:nowrap}.qz-count b{color:var(--ink)}
-.qz-segs{flex:1;min-width:60px;display:flex;gap:3px;height:6px}
+.qz-segs{flex:1;min-width:40px;display:flex;gap:3px;height:6px}
 .qz-segs i{flex:1;min-width:2px;border-radius:99px;background:color-mix(in srgb,var(--ink) 14%,transparent);transition:background .3s}
 .qz-segs i.done{background:var(--accent);opacity:.55}.qz-segs i.ok{background:var(--ok)}.qz-segs i.no{background:var(--bad)}.qz-segs i.cur{background:var(--accent)}
-.qz-scr{display:inline-flex;align-items:center;gap:5px;font:600 14px var(--font-mono);color:var(--ink)}.qz-scr svg{width:15px;height:15px;color:var(--ok)}
 .qz-x{flex:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:all .2s}
 .qz-x:hover{color:var(--ink);border-color:var(--accent)}.qz-x svg{width:16px;height:16px}
 .qz-play{margin:auto 0;padding-bottom:clamp(0px,8vh,90px);display:grid;gap:clamp(18px,3.4vh,36px)}
@@ -140,9 +145,6 @@
 .qz-tag{padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--muted)}.qz-tag b{color:var(--ink);font-family:var(--font-mono);font-weight:600;margin-left:4px}
 .qz-resbody .qz-row{margin-top:16px}
 .qz-lbrow{margin-top:4px}
-.qz-tabs{display:inline-grid;grid-auto-flow:column;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px}
-.qz-tabs button{border:0;border-radius:7px;padding:5px 12px;background:none;color:var(--muted);font:600 13px var(--font-sans);cursor:pointer}
-.qz-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .qz-rev{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;align-items:start}
 .qz-rev>div{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);font-size:14.5px}
 .qz-rev>div.ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.qz-rev>div.no{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
@@ -154,15 +156,25 @@
 .qz-rev small{color:var(--muted);font-size:13px;line-height:1.45}.qz-rev small.qz-good{color:var(--ok)}
 .qz-empty{padding:22px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);text-align:center}
 
+/* ===== game HUD ===== */
+.qz-hud{display:flex;align-items:center;gap:14px;font:600 14px var(--font-mono);color:var(--ink)}
+.qz-hud>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.qz-hud svg{width:16px;height:16px}
+.qz-hearts{gap:3px!important}.qz-hearts svg{width:20px;height:20px;color:var(--bad);fill:var(--bad);transition:all .3s}
+.qz-hearts svg.lost{fill:none;opacity:.3;transform:scale(.85)}
+.qz-streak svg{color:var(--muted);transition:color .2s}.qz-streak.hot svg{color:#f59e0b;fill:#f59e0b}.qz-streak.hot{color:#f59e0b}
+.qz-xp svg{color:var(--accent)}
+.qz-bump{animation:qzbump .35s ease}
+@keyframes qzbump{40%{transform:scale(1.25)}}
+.qz-gain{margin-left:8px;color:var(--ok);font:600 13px var(--font-mono)}
+.qz-lib.live .qz-cfgbox{display:none}
+.qz-lib.live .qz-side{max-height:none}
+#qz-mode button{font-size:13px}
+
 /* ===== small screens: stacked, setup folds away during a quiz ===== */
 @media (max-width:900px){
   .lib.qz-lib{display:flex;flex-direction:column;gap:12px}
   .qz-side{flex:none;max-height:46%}
   .qz-main{flex:1;min-height:0}
-  .qz-tog{display:inline-flex}
-  .qz-lib.live .qz-sidehead{margin-bottom:0}
-  .qz-lib.live:not(.open) .qz-cfgbody{display:none}
-  .qz-lib.live:not(.open) .qz-side{max-height:none}
 }
 @media (max-width:560px){
   .qz-foot{grid-template-columns:auto minmax(0,1fr)}
@@ -187,34 +199,33 @@
       wrap.append(lib);
       var side = lib.querySelector('.qz-side'), body = lib.querySelector('.qz-body'), root = lib.querySelector('.qz'), foot = lib.querySelector('.qz-foot');
       if (sw) side.append(sw);
-      var cfgBox = document.createElement('div'); side.append(cfgBox);
+      var cfgBox = document.createElement('div'); cfgBox.className = 'qz-cfgbox'; side.append(cfgBox);
 
       // ---- settings (remembered in this browser) ----
       var COUNTS = [5, 10, 20, 0];   // 0 = all
       var saved = store(KEY_CFG) || {};
-      var cfg = { cats: null, count: COUNTS.indexOf(saved.count) >= 0 ? saved.count : 10, mode: saved.mode === 'exam' ? 'exam' : 'practice' };
+      var cfg = { cats: null, count: COUNTS.indexOf(saved.count) >= 0 ? saved.count : 10, mode: MODE_IDS.indexOf(saved.mode) >= 0 ? saved.mode : 'practice' };
       if (saved.cats && saved.cats.length) {
         cfg.cats = saved.cats.filter(function (id) { return Q.categories[id]; });
         if (!cfg.cats.length) cfg.cats = null;
       }
       function saveCfg() { store(KEY_CFG, { cats: cfg.cats, count: cfg.count, mode: cfg.mode }); }
-      var playing = false, key = null;
+      var key = null;
 
       function usable(cats) { return Q.questions.filter(function (q) { return (!cats || cats.indexOf(q.category) >= 0) && Q.types[q.type]; }); }
       function countIn(cats) { return usable(cats).length; }
       function resetFoot() { foot.hidden = true; foot.innerHTML = ''; foot.className = 'qz-foot'; }
 
-      // ---- intro screen: a small process loop, one piece of equipment per topic ----
+      // ---- menu screen: a small process loop, one piece of equipment per topic ----
       var ICONS = {   // simple line drawings; a topic without its own drawing gets the bolt
         equipments: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.6"/><path d="M12 10.4V5.5M13.4 12.8l4.2 2.5M10.6 12.8l-4.2 2.5M7 21h10"/>',
         instruments: '<circle cx="12" cy="12" r="9"/><path d="M12 12l4.2-4.2"/><circle cx="12" cy="12" r="1.2"/><path d="M5.6 12h1.4M12 5.6V7M18.4 12H17"/>',
         valves: '<path d="M4 8.5l8 3.5-8 3.5zM20 8.5L12 12l8 3.5z"/><path d="M12 12V5M8.5 5h7M2 12h2M20 12h2"/>',
         _: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
       };
-      var syncCfg = function () {};
       function toggleCat(id) {
         var k = cfg.cats.indexOf(id); if (k >= 0) cfg.cats.splice(k, 1); else cfg.cats.push(id);
-        syncCfg(); paintLoop();
+        saveCfg(); paintLoop();
       }
       function paintLoop() {
         var nodes = root.querySelectorAll('.qz-node'), pipes = root.querySelectorAll('.qz-pipe'), n = nodes.length, on = [];
@@ -223,7 +234,9 @@
           var left = k > 0 ? on[k - 1] : on[0], right = k < n ? on[k] : on[n - 1];
           p.classList.toggle('on', k === 0 ? on[0] : k === n ? on[n - 1] : left && right);
         });
-        var s2 = root.querySelector('#qz-start2'); if (s2) s2.disabled = countIn(cfg.cats) === 0;
+        var none = countIn(cfg.cats) === 0;
+        root.querySelector('#qz-start').disabled = none;
+        root.querySelector('#qz-note').textContent = none ? 'Energize at least one system to start.' : '';
       }
       function idle() {
         key = null; lib.classList.remove('live'); resetFoot(); body.scrollTop = 0;
@@ -232,33 +245,30 @@
           return '<button class="qz-node' + (countIn([id]) ? '' : ' empty') + '" type="button" data-id="' + esc(id) + '" aria-pressed="false"><span class="qz-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[id] || ICONS._) + '</svg></span><span>' + esc(Q.categories[id].name) + '</span></button>' +
             '<span class="qz-pipe' + (k === ids.length - 1 ? ' stub' : '') + '"></span>';
         }).join('');
+        var best = store(KEY_BEST);
         root.innerHTML =
-          '<div class="qz-intro"><div><span class="qz-kicker"><i></i>Plant check</span><h2>Ready to run the plant?</h2><p class="qz-sub">Energize a system. Test what you know.</p></div>' +
+          '<div class="qz-intro"><div><span class="qz-kicker"><i></i>Plant check</span><h2>Ready to run the plant?</h2><p class="qz-sub">Energize a system. Test what you know.</p>' +
+          (best ? '<p class="qz-meta">Best run: ' + best + ' XP</p>' : '') + '</div>' +
           '<div class="qz-line">' + line + '</div>' +
-          '<button class="qz-go" id="qz-start2" type="button"><i data-lucide="power"></i>Start up</button></div>';
+          '<button class="qz-go" id="qz-start" type="button"><i data-lucide="power"></i>Start up</button><div class="qz-note" id="qz-note"></div></div>';
         root.querySelectorAll('.qz-node').forEach(function (nd) { nd.onclick = function () { toggleCat(nd.dataset.id); }; });
-        root.querySelector('#qz-start2').onclick = function () { play(); };
+        root.querySelector('#qz-start').onclick = function () { play(); };
         paintLoop(); icons();
       }
 
-      // ---- setup panel: how long, and what kind of quiz (topics are chosen on the intro screen) ----
-      var MODES = [['practice', 'Practice', 'See the right answer and why after every question.'], ['exam', 'Exam', 'No feedback while you answer. Everything is revealed at the end.']];
+      // ---- setup panel: run length and game mode only (topics live on the menu, Start lives on the menu) ----
+      var MODES = [
+        ['practice', 'Practice', 'Instant feedback after every question. No pressure.'],
+        ['survival', 'Survival', '3 lives. Every miss costs one. Lose them all and the run ends.'],
+        ['exam', 'Exam', 'No feedback while you answer. Everything is revealed at the end.']
+      ];
       function setup() {
-        var ids = Object.keys(Q.categories); if (!cfg.cats) cfg.cats = ids.slice();
         cfgBox.innerHTML =
-          '<div class="qz-sidehead"><h3>Quiz setup</h3><button class="qz-tog" id="qz-tog" type="button" aria-expanded="false"><i data-lucide="sliders-horizontal"></i>Setup</button></div>' +
-          '<div class="qz-cfg qz-cfgbody">' +
-          '<div><span class="qz-lb" style="margin-bottom:10px">Number of questions</span><div class="qz-seg" id="qz-count"></div></div>' +
-          '<div><span class="qz-lb" style="margin-bottom:10px">Mode</span><div class="qz-seg" id="qz-mode"></div><div class="qz-note" id="qz-modenote" style="margin-top:8px"></div></div>' +
-          '<button class="qz-go" id="qz-start" type="button"><i data-lucide="' + (playing ? 'rotate-ccw' : 'play') + '"></i>' + (playing ? 'Restart quiz' : 'Start quiz') + '</button><div class="qz-note" id="qz-note"></div></div>';
-        var seg = cfgBox.querySelector('#qz-count'), modeSeg = cfgBox.querySelector('#qz-mode'), modeNote = cfgBox.querySelector('#qz-modenote'),
-            start = cfgBox.querySelector('#qz-start'), note = cfgBox.querySelector('#qz-note'), tog = cfgBox.querySelector('#qz-tog');
-        tog.onclick = function () { var o = lib.classList.toggle('open'); tog.setAttribute('aria-expanded', o); };
-        function refresh() {
-          var n = countIn(cfg.cats), s2 = root.querySelector('#qz-start2');
-          start.disabled = n === 0; if (s2) s2.disabled = n === 0;
-          note.textContent = n === 0 ? 'Turn on at least one topic.' : '';
-        }
+          '<div class="qz-sidehead"><h3>Setup</h3></div>' +
+          '<div class="qz-cfg">' +
+          '<div><span class="qz-lb" style="margin-bottom:10px">Questions</span><div class="qz-seg" id="qz-count"></div></div>' +
+          '<div><span class="qz-lb" style="margin-bottom:10px">Mode</span><div class="qz-seg" id="qz-mode"></div><div class="qz-note" id="qz-modenote" style="margin-top:8px"></div></div></div>';
+        var seg = cfgBox.querySelector('#qz-count'), modeSeg = cfgBox.querySelector('#qz-mode'), modeNote = cfgBox.querySelector('#qz-modenote');
         function pressed(box, test) { box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', test(x)); }); }
         COUNTS.forEach(function (n) {
           var c = document.createElement('button'); c.type = 'button'; c.textContent = n ? n : 'All'; c.setAttribute('aria-pressed', cfg.count === n);
@@ -271,9 +281,7 @@
           c.onclick = function () { cfg.mode = m[0]; pressed(modeSeg, function (x) { return x === c; }); paintMode(); saveCfg(); };
           modeSeg.append(c);
         });
-        start.onclick = function () { play(); };
-        syncCfg = function () { refresh(); saveCfg(); };
-        paintMode(); refresh(); saveCfg(); icons();
+        paintMode(); saveCfg();
       }
 
       // random questions (or a given list); the answer choices are shuffled too, and the right answer's position follows
@@ -287,35 +295,45 @@
         });
       }
 
-      // ---- the quiz ----
-      // play()            a new random quiz from the current setup
+      // ---- the run ----
+      // play()            a new random run from the current setup
       // play(list)        replay a given list (used by "Retry missed")
       function play(source) {
-        var list = pick(source), i = 0, score = 0, log = [], t0 = Date.now(), exam = cfg.mode === 'exam';
-        playing = true;
-        lib.classList.add('live'); lib.classList.remove('open'); setup();
-        if (!list.length) { playing = false; setup(); idle(); return; }
+        var list = pick(source), i = 0, score = 0, xp = 0, streak = 0, topStreak = 0, lives = 3, dead = false, log = [], t0 = Date.now(),
+            exam = cfg.mode === 'exam', surv = cfg.mode === 'survival';
+        if (!list.length) { idle(); return; }
+        lib.classList.add('live');
+
+        function hudHtml() {
+          if (exam) return '';
+          var h = '';
+          if (surv) { h += '<span class="qz-hearts" aria-label="' + lives + ' lives left">'; for (var k = 0; k < 3; k++) h += '<i data-lucide="heart"' + (k < lives ? '' : ' class="lost"') + '></i>'; h += '</span>'; }
+          return h + '<span class="qz-streak' + (streak >= 2 ? ' hot' : '') + '" title="Streak"><i data-lucide="flame"></i><b>' + streak + '</b></span>' +
+            '<span class="qz-xp" title="XP"><i data-lucide="zap"></i><b>' + xp + '</b></span>';
+        }
 
         function show() {
           var q = list[i], t = Q.types[q.type], cat = Q.categories[q.category], answered = false, moved = false, mc = q.type === 'multiple-choice';
           resetFoot(); body.scrollTop = 0;
           var segs = list.map(function (_, k) { var r = log[k]; return '<i class="' + (r ? (exam ? 'done' : r.ok ? 'ok' : 'no') : k === i ? 'cur' : '') + '"></i>'; }).join('');
           root.innerHTML =
-            '<div class="qz-top"><span class="qz-count"><b>' + (i + 1) + '</b> / ' + list.length + '</span>' +
-            '<div class="qz-segs" role="progressbar" aria-valuemin="0" aria-valuemax="' + list.length + '" aria-valuenow="' + i + '">' + segs + '</div>' +
-            (exam ? '' : '<span class="qz-scr" title="Correct so far"><i data-lucide="check"></i><b class="qz-score">' + score + '</b></span>') +
-            '<button class="qz-x" id="qz-end" type="button" title="End quiz" aria-label="End quiz"><i data-lucide="x"></i></button></div>' +
+            '<div class="qz-top">' +
+            '<div class="qz-segs" role="progressbar" aria-label="Question ' + (i + 1) + ' of ' + list.length + '" aria-valuemin="0" aria-valuemax="' + list.length + '" aria-valuenow="' + i + '">' + segs + '</div>' +
+            '<div class="qz-hud">' + hudHtml() + '</div>' +
+            '<button class="qz-x" id="qz-end" type="button" title="Quit run" aria-label="Quit run"><i data-lucide="x"></i></button></div>' +
             '<div class="qz-play"><div class="qz-q"><small>' + esc(cat ? cat.name : 'Question') + '</small><h3 class="qz-qtext"></h3></div><div class="qz-qbox"></div>' +
             '</div>';
           root.querySelector('.qz-qtext').textContent = q.text;
-          var box = root.querySelector('.qz-qbox'), segEls = root.querySelectorAll('.qz-segs i');
-          root.querySelector('#qz-end').onclick = function () { if (log.length) finish(true); else { playing = false; setup(); idle(); } };
+          var box = root.querySelector('.qz-qbox'), segEls = root.querySelectorAll('.qz-segs i'), hud = root.querySelector('.qz-hud');
+          root.querySelector('#qz-end').onclick = function () { if (log.length) finish(true); else idle(); };
 
           function go() { if (moved) return; moved = true; next(); }
 
           t.render(q, box, function (ans) {
             if (answered) return; answered = true;
-            var ok = !!t.check(q, ans); if (ok) score++;
+            var ok = !!t.check(q, ans), gain = 0;
+            if (ok) { score++; streak++; topStreak = Math.max(topStreak, streak); gain = 100 + Math.min(streak - 1, 5) * 20; xp += gain; }
+            else { streak = 0; if (surv) { lives--; if (lives <= 0) dead = true; } }
             log.push({ q: q, ans: ans, ok: ok });
             if (exam) {   // exam mode: lock in the pick, show nothing, move on
               box.querySelectorAll('button').forEach(function (b, k) { b.disabled = true; if (k === ans) b.classList.add('picked'); });
@@ -325,12 +343,12 @@
               b.disabled = true; if (mc) { if (k === q.answer) b.classList.add('right'); else if (k === ans) b.classList.add('wrong'); }
             });
             segEls[i].className = ok ? 'ok' : 'no';
-            root.querySelector('.qz-score').textContent = score;
-            var last = i + 1 >= list.length;
-            var right = (!ok && mc) ? '<span class="qz-ans">Correct answer: <b>' + String.fromCharCode(65 + q.answer) + '</b> ' + esc(q.options[q.answer]) + '</span>' : '';
+            hud.innerHTML = hudHtml(); icons();
+            var bump = hud.querySelector(ok ? '.qz-xp' : surv ? '.qz-hearts' : '.qz-streak'); if (bump) bump.classList.add('qz-bump');
+            var last = dead || i + 1 >= list.length;
             foot.hidden = false; foot.className = 'qz-foot ' + (ok ? 'ok' : 'no');
-            foot.innerHTML = '<div class="qz-ic"><i data-lucide="' + (ok ? 'check' : 'x') + '"></i></div><div><b>' + (ok ? 'Correct' : 'Not quite') + '</b>' + right + (q.explanation ? '<p>' + esc(q.explanation) + '</p>' : '') + '</div>' +
-              '<button class="qz-go" type="button">' + (last ? 'See results' : 'Next question') + '<i data-lucide="arrow-right"></i></button>';
+            foot.innerHTML = '<div class="qz-ic"><i data-lucide="' + (ok ? 'check' : 'x') + '"></i></div><div><b>' + (ok ? 'Correct' : dead ? 'Out of lives' : 'Not quite') + (ok ? '<span class="qz-gain">+' + gain + ' XP</span>' : '') + '</b>' + (q.explanation ? '<p>' + esc(q.explanation) + '</p>' : '') + '</div>' +
+              '<button class="qz-go" type="button">' + (last ? 'See results' : 'Next') + '<i data-lucide="arrow-right"></i></button>';
             var nb = foot.querySelector('.qz-go'); nb.onclick = go; nb.focus(); icons();
             var r = box.querySelector('.right'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
           });
@@ -350,47 +368,41 @@
           icons();
         }
 
-        function next() { i++; i < list.length ? show() : finish(false); }
+        function next() { i++; (dead || i >= list.length) ? finish(dead || i < list.length) : show(); }
 
         function finish(early) {
           key = null; resetFoot(); lib.classList.remove('live'); body.scrollTop = 0;
-          var n = log.length, ok = log.filter(function (r) { return r.ok; }).length, missed = n - ok, pct = Math.round(ok / n * 100), ms = Date.now() - t0;
-          var msg = pct >= 80 ? 'Excellent work.' : pct >= 50 ? 'Good effort. A little more practice and you will have it.' : 'Keep going. Review the answers below and try again.';
-          if (early) msg = 'Ended after ' + n + ' of ' + list.length + ' questions. ' + msg;
+          var n = log.length, ok = score, missed = n - ok, pct = Math.round(ok / n * 100), ms = Date.now() - t0;
+          var rank = pct >= 90 ? 'Plant Master' : pct >= 70 ? 'Engineer' : pct >= 50 ? 'Operator' : 'Trainee';
+          var msg = dead ? 'Out of lives after ' + n + ' of ' + list.length + ' questions.' : early ? 'Run ended after ' + n + ' of ' + list.length + ' questions.' : pct >= 80 ? 'Excellent work.' : pct >= 50 ? 'Good run. A little more practice and you will have it.' : 'Keep going. Review the answers below and run it again.';
+          var prev = store(KEY_BEST) || 0, record = !exam && xp > prev;
+          if (record) store(KEY_BEST, xp);
 
           // per-topic score, only when more than one topic was asked
           var by = {}; log.forEach(function (r) { var id = r.q.category; by[id] = by[id] || { ok: 0, n: 0 }; by[id].n++; if (r.ok) by[id].ok++; });
           var ks = Object.keys(by);
-          var tags = ks.length > 1 ? '<div class="qz-tags">' + ks.map(function (id) { var c = Q.categories[id]; return '<span class="qz-tag">' + esc(c ? c.name : 'Other') + '<b>' + by[id].ok + '/' + by[id].n + '</b></span>'; }).join('') + '</div>' : '';
+          function tag(label, val) { return '<span class="qz-tag">' + esc(label) + '<b>' + esc(val) + '</b></span>'; }
+          var tags = '<div class="qz-tags">' + tag('Correct', ok + '/' + n) + tag('XP', xp + (record ? ' · new best' : '')) + tag('Best streak', topStreak) + tag('Time', fmtTime(ms)) +
+            (ks.length > 1 ? ks.map(function (id) { var c = Q.categories[id]; return tag(c ? c.name : 'Other', by[id].ok + '/' + by[id].n); }).join('') : '') + '</div>';
 
           root.innerHTML =
-            '<div class="qz-res"><div class="qz-ring" style="--p:' + pct + '"><b>' + pct + '%</b></div><div class="qz-resbody"><h2>' + ok + ' of ' + n + ' correct</h2>' +
-            '<p class="qz-sub">' + esc(msg) + '</p>' +
-            '<p class="qz-meta">' + (missed ? missed + ' missed' : 'No misses') + ' · ' + fmtTime(ms) + '</p>' + tags +
+            '<div class="qz-res"><div class="qz-ring" style="--p:' + pct + '"><b>' + pct + '%</b></div><div class="qz-resbody"><h2>' + rank + '</h2>' +
+            '<p class="qz-sub">' + esc(msg) + '</p>' + tags +
             '<div class="qz-row"><button class="qz-go" id="again" type="button"><i data-lucide="rotate-ccw"></i>Play again</button>' +
             (missed ? '<button class="qz-ghost2" id="retry" type="button"><i data-lucide="target"></i>Retry ' + missed + ' missed</button>' : '') +
-            '<button class="qz-ghost2" id="setup" type="button"><i data-lucide="sliders-horizontal"></i>Change topics</button></div></div></div>' +
-            '<div><div class="qz-lbrow"><span class="qz-lb">Review</span><div class="qz-tabs"><button type="button" data-f="missed">Missed (' + missed + ')</button><button type="button" data-f="all">All (' + n + ')</button></div></div><div class="qz-rev"></div></div>';
+            '<button class="qz-ghost2" id="menu" type="button"><i data-lucide="home"></i>Menu</button></div></div></div>' +
+            '<div><div class="qz-lbrow"><span class="qz-lb">Review' + (missed ? ' · missed first' : '') + '</span></div><div class="qz-rev"></div></div>';
 
-          var rev = root.querySelector('.qz-rev'), tabs = root.querySelectorAll('.qz-tabs button');
-          function draw(f) {
-            tabs.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === f); });
-            var rows = log.filter(function (r) { return f === 'all' || !r.ok; });
-            rev.innerHTML = '';
-            if (!rows.length) { rev.innerHTML = '<div class="qz-empty">Nothing missed. Perfect run!</div>'; return; }
-            rows.forEach(function (r) {
-              var q = r.q, mc2 = q.type === 'multiple-choice', c = Q.categories[q.category], d = document.createElement('div'); d.className = r.ok ? 'ok' : 'no';
-              d.innerHTML = '<div class="qz-hd"><span class="qz-ic"><i data-lucide="' + (r.ok ? 'check' : 'x') + '"></i></span><span class="qz-cat">' + esc(c ? c.name : 'Question') + '</span></div><b>' + esc(q.text) + '</b>' +
-                (mc2 ? '<small>Your answer: ' + esc(q.options[r.ans]) + '</small>' + (r.ok ? '' : '<small class="qz-good">Correct: ' + esc(q.options[q.answer]) + '</small>') : '') + (q.explanation ? '<small>' + esc(q.explanation) + '</small>' : '');
-              rev.append(d);
-            });
-            icons();
-          }
-          tabs.forEach(function (b) { b.onclick = function () { draw(b.dataset.f); }; });
-          draw(missed ? 'missed' : 'all');
+          var rev = root.querySelector('.qz-rev');
+          log.slice().sort(function (a, b) { return (a.ok ? 1 : 0) - (b.ok ? 1 : 0); }).forEach(function (r) {
+            var q = r.q, mc2 = q.type === 'multiple-choice', c = Q.categories[q.category], d = document.createElement('div'); d.className = r.ok ? 'ok' : 'no';
+            d.innerHTML = '<div class="qz-hd"><span class="qz-ic"><i data-lucide="' + (r.ok ? 'check' : 'x') + '"></i></span><span class="qz-cat">' + esc(c ? c.name : 'Question') + '</span></div><b>' + esc(q.text) + '</b>' +
+              (mc2 ? (r.ok ? '<small class="qz-good">' + esc(q.options[q.answer]) + '</small>' : '<small>Your answer: ' + esc(q.options[r.ans]) + '</small><small class="qz-good">Correct: ' + esc(q.options[q.answer]) + '</small>') : '') + (q.explanation ? '<small>' + esc(q.explanation) + '</small>' : '');
+            rev.append(d);
+          });
           root.querySelector('#again').onclick = function () { play(); };
           var rt = root.querySelector('#retry'); if (rt) rt.onclick = function () { play(log.filter(function (r) { return !r.ok; }).map(function (r) { return r.q; })); };
-          root.querySelector('#setup').onclick = function () { playing = false; setup(); idle(); };
+          root.querySelector('#menu').onclick = function () { idle(); };
           icons();
         }
 
