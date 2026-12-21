@@ -356,3 +356,7 @@ explanation: 'Turning the plug 90 degrees lines the hole up with the pipe to ope
 text: 'Why is a check valve installed on a pump discharge?',
 options: ['To prevent backflow when the pump stops', 'To increase flow', 'To heat the liquid', 'To measure pressure'], answer: 0,
 explanation: 'It stops liquid from flowing back through the pump and spinning it backward.' },
+{ id: 'valve-30', category: 'valves', type: 'multiple-choice',
+text: 'What is the purpose of a bypass valve around a control valve?',
+options: ['To increase pressure', 'To keep flow going so the control valve can be serviced', 'To measure flow', 'To reduce temperature'], answer: 1,
+explanation: 'Opening the bypass and isolating the control valve lets maintenance happen without shutting down the process.' },
